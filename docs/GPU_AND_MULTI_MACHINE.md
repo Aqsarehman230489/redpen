@@ -1,0 +1,53 @@
+# Running on a GPU and on more than one computer
+
+Neither of these was tested while building the project. Try them before you show them.
+
+## CUDA on your own NVIDIA GPU
+
+On Windows install the NVIDIA driver on Windows and use WSL2 Ubuntu. Then:
+
+```bash
+sudo apt-get install -y nvidia-cuda-toolkit
+nvidia-smi                      # the GPU must be listed
+make cuda
+./engine/bin/rp_cuda --probe    # {"cuda":true,...}
+./engine/bin/cuda_bench 2480 3508 10
+```
+
+Restart the app. The CUDA card becomes available and the CUDA tab in Performance Lab can run.
+
+## CUDA on Google Colab (benchmark only)
+
+Choose a GPU runtime, upload the project zip, then:
+
+```bash
+!unzip -q redpen-v2.zip
+!cd redpen-v2 && make engine/bin/cuda_bench && ./engine/bin/cuda_bench 2480 3508 10
+```
+
+This runs the kernel benchmark. The full `rp_cuda` checker also needs `libtesseract-dev libleptonica-dev libcurl4-openssl-dev libcjson-dev libjpeg-dev` (`apt-get install`), then `make cuda`.
+
+## Without a GPU
+
+`make emulate` runs the kernel code on the CPU to check that the logic gives correct images. It says nothing about GPU speed, so never show it as a GPU result.
+
+## MPI on several computers
+
+1. Same Linux and Open MPI version on every computer, on the same network.
+2. Password free SSH from the first computer to the others.
+3. The project, the built binaries and `data/cli` must be at the same path on every computer (copy them or share the folder with NFS).
+4. Make a host file:
+
+```
+192.168.1.10 slots=2
+192.168.1.11 slots=2
+```
+
+5. On the first computer:
+
+```bash
+make job
+mpirun -np 4 --hostfile hosts.txt ./engine/bin/rp_mpi --manifest $PWD/data/cli/job.txt
+```
+
+The job file made by `make job` holds full paths, which is why the paths must match. The summary and worker lines show which host each rank ran on. The dashboard starts MPI on one computer only.

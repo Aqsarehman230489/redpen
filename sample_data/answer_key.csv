@@ -1,0 +1,9 @@
+number,type,max_marks,question,answer,keywords,tolerance,options
+1,mcq,1,Which MPI call gives the rank of a process?  A) MPI_Comm_size  B) MPI_Comm_rank  C) MPI_Init  D) MPI_Bcast,B,,0,4
+2,mcq,1,Which OpenMP schedule gives a chunk to whichever thread is free?  A) static  B) dynamic  C) auto  D) none,B,,0,4
+3,mcq,1,Which CUDA call copies data between host and device?  A) cudaMalloc  B) cudaFree  C) cudaMemcpy  D) cudaSetDevice,C,,0,4
+4,numeric,2,A program takes 120 s on 1 core and 40 s on 4 cores. What is the speedup?,3,,0.01,
+5,numeric,2,25% of a program is serial. What is the maximum speedup by Amdahl's law?,4,,0.01,
+6,numeric,2,The speedup on 8 processors is 6. What is the efficiency?,0.75,,0.005,
+7,short,4,What is a race condition?,"A race condition happens when two or more threads access shared data at the same time and at least one writes, so the result depends on the order of execution.","two or more threads|multiple threads|several threads, shared data|shared variable|shared memory, write|modify|update, order|timing|interleaving",0,
+8,short,4,What is the difference between a thread and a process?,"Threads of one process share the same address space, while each process has its own separate memory.","thread+share, process+separate, address space|memory",0,

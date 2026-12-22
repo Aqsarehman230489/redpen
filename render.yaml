@@ -1,0 +1,21 @@
+# Render Blueprint: New + > Blueprint > pick this repository.
+# Render asks you for the two secrets; they are never stored in this file.
+services:
+  - type: web
+    name: redpen
+    runtime: docker
+    plan: free
+    healthCheckPath: /healthz
+    envVars:
+      - key: REDPEN_PASSWORD        # you choose it (8 characters or more)
+        sync: false
+      - key: GEMINI_API_KEY         # from aistudio.google.com/apikey
+        sync: false
+      - key: REDPEN_AI_PROVIDER     # no local model fits in a free server
+        value: gemini
+      - key: REDPEN_REQUIRE_PASSWORD
+        value: "1"
+      - key: OMPI_ALLOW_RUN_AS_ROOT
+        value: "1"
+      - key: OMPI_ALLOW_RUN_AS_ROOT_CONFIRM
+        value: "1"

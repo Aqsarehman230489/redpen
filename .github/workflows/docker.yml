@@ -1,0 +1,26 @@
+# Builds the same image the host builds, and tests it, on every push.
+name: build and test
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the image
+        run: docker build -t redpen .
+      - name: Run the tests inside the image
+        run: docker run --rm -e OMPI_ALLOW_RUN_AS_ROOT=1 -e OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1 redpen python -m pytest -q tests
+      - name: Start it like the host does and check the password
+        run: |
+          docker run -d --name web --memory 512m -p 10000:10000 -e PORT=10000 -e RENDER=true -e REDPEN_PASSWORD=ci-only-password redpen
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:10000/healthz && break; sleep 2; done
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:10000/api/quizzes)" = 401
+          test "$(curl -s -o /dev/null -w '%{http_code}' -u me:ci-only-password http://127.0.0.1:10000/api/quizzes)" = 200
+          curl -s -u me:ci-only-password http://127.0.0.1:10000/ | grep -q '<div id="root">'
+      - name: Server log
+        if: failure()
+        run: docker logs web || true

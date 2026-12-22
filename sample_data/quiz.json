@@ -1,0 +1,80 @@
+{
+  "title": "Sample quiz: Parallel Computing basics",
+  "questions": [
+    {
+      "number": 1,
+      "qtype": "mcq",
+      "max_marks": 1,
+      "options": 4,
+      "answer_key": "B",
+      "keywords": "",
+      "tolerance": 0,
+      "text": "Which MPI call gives the rank of a process?  A) MPI_Comm_size  B) MPI_Comm_rank  C) MPI_Init  D) MPI_Bcast"
+    },
+    {
+      "number": 2,
+      "qtype": "mcq",
+      "max_marks": 1,
+      "options": 4,
+      "answer_key": "B",
+      "keywords": "",
+      "tolerance": 0,
+      "text": "Which OpenMP schedule gives a chunk to whichever thread is free?  A) static  B) dynamic  C) auto  D) none"
+    },
+    {
+      "number": 3,
+      "qtype": "mcq",
+      "max_marks": 1,
+      "options": 4,
+      "answer_key": "C",
+      "keywords": "",
+      "tolerance": 0,
+      "text": "Which CUDA call copies data between host and device?  A) cudaMalloc  B) cudaFree  C) cudaMemcpy  D) cudaSetDevice"
+    },
+    {
+      "number": 4,
+      "qtype": "numeric",
+      "max_marks": 2,
+      "answer_key": "3",
+      "keywords": "",
+      "tolerance": 0.01,
+      "text": "A program takes 120 s on 1 core and 40 s on 4 cores. What is the speedup?"
+    },
+    {
+      "number": 5,
+      "qtype": "numeric",
+      "max_marks": 2,
+      "answer_key": "4",
+      "keywords": "",
+      "tolerance": 0.01,
+      "text": "25% of a program is serial. What is the maximum speedup by Amdahl's law?"
+    },
+    {
+      "number": 6,
+      "qtype": "numeric",
+      "max_marks": 2,
+      "answer_key": "0.75",
+      "keywords": "",
+      "tolerance": 0.005,
+      "text": "The speedup on 8 processors is 6. What is the efficiency?"
+    },
+    {
+      "number": 7,
+      "qtype": "short",
+      "max_marks": 4,
+      "tolerance": 0,
+      "text": "What is a race condition?",
+      "answer_key": "A race condition happens when two or more threads access shared data at the same time and at least one writes, so the result depends on the order of execution.",
+      "keywords": "two or more threads|multiple threads|several threads, shared data|shared variable|shared memory, write|modify|update, order|timing|interleaving"
+    },
+    {
+      "number": 8,
+      "qtype": "short",
+      "max_marks": 4,
+      "tolerance": 0,
+      "text": "What is the difference between a thread and a process?",
+      "answer_key": "Threads of one process share the same address space, while each process has its own separate memory.",
+      "keywords": "thread+share, process+separate, address space|memory"
+    }
+  ]
+}

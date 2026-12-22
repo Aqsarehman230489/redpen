@@ -1,0 +1,17 @@
+# cpu engines only. the port is opened on this computer only, because there is no login.
+services:
+  redpen:
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      OMPI_ALLOW_RUN_AS_ROOT: "1"
+      OMPI_ALLOW_RUN_AS_ROOT_CONFIRM: "1"
+    extra_hosts:       # for ollama on this computer: http://host.docker.internal:11434 in Settings
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - redpen-data:/app/data
+    shm_size: "256m"
+
+volumes:
+  redpen-data:
