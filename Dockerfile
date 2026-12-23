@@ -20,6 +20,7 @@ RUN make all
 COPY backend/ backend/
 COPY scripts/ scripts/
 COPY sample_data/ sample_data/
+COPY benchmarks/ benchmarks/
 COPY --from=dashboard /ui/dist frontend/dist
 EXPOSE 8000
 # hosts such as Render say which port to use in PORT
