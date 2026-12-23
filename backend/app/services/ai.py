@@ -7,6 +7,7 @@ import os
 import subprocess
 import tempfile
 import threading
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -14,7 +15,7 @@ from urllib.parse import urlsplit
 from uuid import uuid4
 
 from .. import config
-from . import documents
+from . import documents, keytext
 
 settings_file = config.data_dir / "ai.json"
 gemini_url = os.environ.get("REDPEN_GEMINI_URL", "https://generativelanguage.googleapis.com")
@@ -148,26 +149,44 @@ readings: dict[str, dict] = {}
 
 
 def read_paper(files: list[tuple[str, bytes]], provider: str | None) -> str:
-    """Starts reading the quiz paper in the background (a laptop can need
-    minutes) and returns an id the dashboard asks about."""
+    """Starts reading the quiz paper and returns an id the dashboard asks about.
+
+    A typed PDF is read as text: if it already carries the answers they are
+    taken as they are, with no model at all; otherwise the model gets the text,
+    which a laptop reads far sooner than a photo. Photos and scans are looked at."""
+    texts = [documents.pdf_text(data) if name.lower().endswith(".pdf") else None for name, data in files]
+    text = "\n\n".join(texts) if all(texts) else None
     pages = []
-    for name, data in files:
-        pages += documents.decode_pages(data, name)
-    if not 1 <= len(pages) <= 4:
-        raise ValueError("Give 1 to 4 photos or pages of the quiz paper")
+    if text is None:
+        for name, data in files:
+            pages += documents.decode_pages(data, name)
+        if not 1 <= len(pages) <= 4:
+            raise ValueError("Give 1 to 4 photos or pages of the quiz paper")
     tool = config.bin_dir / "rp_readkey"
     if not tool.exists():
         raise ValueError("The key reader is not built. Run make")
     t = target(provider)
     task = uuid4().hex
     readings.clear()
-    readings[task] = {"status": "reading"}
+    readings[task] = {"status": "reading", "files": [name for name, _ in files], "provider": t["provider"],
+                      "how": "text" if text else "photo", "started": time.time()}
+
+    typed = keytext.parse(text) if text else None
+    if typed:
+        readings[task].update(status="done", how="typed", questions=_clean_questions(typed),
+                              title=_title_of(text))
+        return task
 
     def work() -> None:
         try:
             with tempfile.TemporaryDirectory(dir=config.data_dir) as folder:
-                paths = documents.save_pages(pages, Path(folder))
-                run = subprocess.run([str(tool), t["provider"], t["url"], t["model"], *paths],
+                if text:
+                    paper = Path(folder) / "paper.txt"
+                    paper.write_text(text, encoding="utf-8")
+                    args = ["--text", str(paper)]
+                else:
+                    args = documents.save_pages(pages, Path(folder))
+                run = subprocess.run([str(tool), t["provider"], t["url"], t["model"], *args],
                                      capture_output=True, text=True, timeout=1500, env=environment())
             reply = json.loads(run.stdout.strip().splitlines()[-1])
             if not reply.get("ok"):
@@ -182,7 +201,15 @@ def read_paper(files: list[tuple[str, bytes]], provider: str | None) -> str:
         except (OSError, subprocess.SubprocessError) as exc:
             done = {"status": "failed", "error": f"the key reader stopped ({type(exc).__name__})"}
         if task in readings:
-            readings[task] = done
+            readings[task] = {**readings[task], **done, "seconds": round(time.time() - readings[task]["started"])}
 
     threading.Thread(target=work, daemon=True).start()
     return task
+
+
+def _title_of(text: str) -> str:
+    """The first line of a typed paper that is not a question is its title."""
+    for line in text.splitlines()[:5]:
+        if line.strip() and not keytext.starts_question(line.strip()):
+            return line.strip()[:120]
+    return ""

@@ -1,3 +1,4 @@
+import time
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException, UploadFile
@@ -46,8 +47,20 @@ def read_paper(files: list[UploadFile], provider: Provider | None = None):
         raise HTTPException(422, str(exc)) from exc
 
 
+@router.get("/read-paper")
+def current_reading():
+    """The latest reading, so a page opened later can follow it or pick up
+    its result instead of starting again."""
+    for task, r in ai.readings.items():
+        return {"task": task, **r, "elapsed": round(time.time() - r.get("started", time.time()))}
+    return None
+
+
 @router.get("/read-paper/{task}")
 def reading(task: str):
     if task not in ai.readings:
         raise HTTPException(404, "That reading is gone. Start again")
-    return ai.readings[task]
+    r = ai.readings[task]
+    if r["status"] != "reading":
+        r["claimed"] = True          # the page has it, so it is not offered again later
+    return {**r, "elapsed": round(time.time() - r.get("started", time.time()))}

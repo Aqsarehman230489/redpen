@@ -115,7 +115,10 @@ def test_review_finalize_export(client, quiz):
     qid = quiz["id"]
     report = client.get(f"/api/quizzes/{qid}/results").json()
     assert report["groups"] and any(g["size"] > 1 for g in report["groups"])
-    assert client.post(f"/api/quizzes/{qid}/finalize").status_code == 409
+    # flagged answers are already marked, so finalizing does not wait for a review
+    assert sum(s["pending_review"] for s in report["students"]) > 0
+    assert client.post(f"/api/quizzes/{qid}/finalize").status_code == 200
+    assert client.post(f"/api/quizzes/{qid}/finalize?final=false").status_code == 200
     for student in report["students"]:
         for answer in student["answers"]:
             if answer["pending"]:

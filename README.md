@@ -45,7 +45,7 @@ Vercel is not suitable: its servers do not keep files, and RedPen saves its data
 ## Mark a photo of a quiz
 
 1. **Quiz & Answers**: press **New quiz** and type a name.
-2. Choose **Upload the quiz** (a photo or PDF; the AI writes out the questions and answers) or **Type them**. Check every answer, because the AI can be wrong.
+2. Choose **Upload the quiz** or **Type them**. A typed PDF that already has the answers ("Answer: B" under each question, or an answer key at the end) is read at once with no AI. A typed PDF without answers is sent to the AI as text, and a photo or scan as a picture. Check the answers, because the AI can be wrong.
 3. Choose **Strict**, **Normal** or **Lenient**, then **Save and continue**.
 4. **Students' Papers**: drop all the papers at once, then press **Mark all**. If one student has several pages, tick **Next files are pages of one student** before picking them.
 5. Marking runs by itself. Then open **Results**: compare what the AI read with the paper, type or step any mark, finalize and export. After **Finalize**, **Next quiz** starts the next quiz with all steps reset.
@@ -72,7 +72,7 @@ This way does not use AI, and it is what the Performance Lab measures.
 2. Students write on that template. The system finds answers by their position, so other layouts will not work.
 3. **Students' Papers**: PDF or images. One file per student, or one class PDF. Press **Mark all**.
 4. **Marking**: or choose the engine yourself and press **Mark**. Each sheet on the marking desk shows which worker has it and then its score. **Worker Monitor** shows the timeline.
-5. **Results**: open a student to see the scan with red pen marks on it, check the flagged answers, change any mark, give one mark to similar answers, finalize, export Excel or CSV. Finalize is refused while an answer still needs review.
+5. **Results**: every answer is marked. Answers the system was unsure about are flagged so you can look at them, but you do not have to. Open a student to see the scan with red pen marks, change any mark, give one mark to similar answers, then finalize and export Excel or CSV.
 
 ## The engines
 
@@ -108,7 +108,7 @@ Output is one JSON line per event, with a summary line at the end. If you run as
 
 ```
 engine/common      image cleaning, page alignment, OCR, photo reading, model calls, marking (C)
-engine/tools       rp_readkey: drafts an answer key from a photo of the quiz (C)
+engine/tools       rp_readkey: drafts an answer key from a photo, or the text of a typed PDF (C)
 engine/<mode>      one program per computing model
 engine/supervisor  checkpoints, restart, pause and cancel (C)
 backend/app        api, database models, job starter, benchmarks, similarity groups, export

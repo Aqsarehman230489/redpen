@@ -81,12 +81,10 @@ def regroup(quiz_id: int, db: Session = Depends(get_db)):
 def finalize(quiz_id: int, final: bool = True, db: Session = Depends(get_db)):
     quiz = get_quiz(db, quiz_id)
     report = quiz_report(db, quiz)
-    if final:
-        pending = sum(s["pending_review"] for s in report["students"])
-        if not report["students"]:
-            raise HTTPException(409, "There are no results to finalize")
-        if pending:
-            raise HTTPException(409, f"{pending} answer(s) still need your review")
+    # answers the system flagged are already marked, so the teacher may look
+    # at them first or finalize straight away and keep the marks it gave
+    if final and not report["students"]:
+        raise HTTPException(409, "There are no results to finalize")
     quiz.finalized = final
     db.commit()
     return {"finalized": final}

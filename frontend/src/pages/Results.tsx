@@ -84,7 +84,7 @@ function AnswerCard({ a, photo, locked, act }: { a: Answer; photo: boolean; lock
         <div className="rounded-md bg-tick-soft p-3"><dt className="text-xs font-semibold text-tick">Correct</dt><dd className="mt-0.5 break-words">{a.model_answer}</dd></div>
       </dl>
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        {a.pending && <Badge tone="amber">please check</Badge>}
+        {a.pending && <Badge tone="amber">flagged, marked anyway</Badge>}
         {a.adjusted && <Badge tone="indigo">changed by you</Badge>}
         {photo
           ? <Badge tone={a.confidence >= 65 ? "green" : "red"}>{a.confidence >= 65 ? "read clearly" : "not clear"}</Badge>
@@ -213,7 +213,7 @@ export default function Results() {
       ) : (
         <>
           <dl className="panel tnum mb-5 grid grid-cols-2 sm:grid-cols-4">
-            {[["Marked", `${checked.length}/${students.length}`], ["Average", `${average.toFixed(1)} / ${data.max_total}`], ["Top score", `${best} / ${data.max_total}`], ["To check", `${pending}`]].map(([k, v], i) => (
+            {[["Marked", `${checked.length}/${students.length}`], ["Average", `${average.toFixed(1)} / ${data.max_total}`], ["Top score", `${best} / ${data.max_total}`], ["Flagged", `${pending}`]].map(([k, v], i) => (
               <div key={k} className={`px-5 py-4 ${i === 3 && pending ? "rounded-r-2xl bg-marker-soft" : ""}`}>
                 <dt className="text-[13px] font-semibold text-muted">{k}</dt>
                 <dd className="font-display text-4xl leading-none font-black">{v}</dd>
@@ -222,7 +222,7 @@ export default function Results() {
           </dl>
           <Tabs tabs={[["students", "Students"], ["groups", "Similar answers"], ["questions", "Questions"]]} value={tab} onChange={setTab} />
           {tab === "students" && (
-            <Card action={<label className="flex items-center gap-2 text-sm text-muted"><input type="checkbox" className="size-4 accent-[var(--blue)]" checked={onlyReview} onChange={(e) => setOnlyReview(e.target.checked)} /> only to check</label>} title="Students">
+            <Card action={<label className="flex items-center gap-2 text-sm text-muted"><input type="checkbox" className="size-4 accent-[var(--blue)]" checked={onlyReview} onChange={(e) => setOnlyReview(e.target.checked)} /> only flagged</label>} title="Students">
               <div className="overflow-x-auto">
                 <table className="tnum w-full">
                   <thead><tr><th className="th">Roll no.</th><th className="th">Name</th>{data.questions.map((q) => <th key={q.number} className="th text-center">Q{q.number}</th>)}<th className="th">Total</th><th className="th">Review</th></tr></thead>
@@ -236,7 +236,7 @@ export default function Results() {
                           return <td key={q.number} className="td text-center">{a ? <MarkInput key={`${a.id}-${a.marks}`} a={a} locked={locked} act={act} compact /> : "-"}</td>;
                         })}
                         <td className="td"><span className="font-pen text-2xl leading-none font-bold text-pen">{s.ok ? s.total : "-"}</span></td>
-                        <td className="td">{!s.ok ? <Badge tone="red">failed</Badge> : s.pending_review ? <Badge tone="amber">{s.pending_review} to check</Badge> : <Badge tone="green">done</Badge>}</td>
+                        <td className="td">{!s.ok ? <Badge tone="red">failed</Badge> : s.pending_review ? <Badge tone="amber">{s.pending_review} flagged</Badge> : <Badge tone="green">done</Badge>}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -259,16 +259,19 @@ export default function Results() {
         </>
       )}
       {students.length > 0 && (
-        <NextStep text={locked ? <strong>Finalized. The marks are saved.</strong> : <strong>{pending ? `${pending} answer${pending > 1 ? "s" : ""} to check` : "All answers checked"}</strong>}>
+        <NextStep text={locked ? <strong>Finalized. The marks are saved.</strong> : pending
+          ? <><strong className="text-text">All marked.</strong> {pending} answer{pending > 1 ? "s were" : " was"} flagged for a look. Checking {pending > 1 ? "them" : "it"} is up to you.</>
+          : <strong>All marked.</strong>}>
           {locked ? (
             <>
               <a href={`/api/quizzes/${quiz.id}/export.xlsx`} className={buttonClass()}><Download className="size-4" /> Excel</a>
               <Button variant="primary" icon={ArrowRight} onClick={() => { setQuizId(0); go("quizzes"); }}>Next quiz</Button>
             </>
-          ) : pending ? (
-            <Button onClick={() => { setTab("students"); setOnlyReview(true); scrollTo({ top: 0, behavior: "smooth" }); }}>Show them</Button>
           ) : (
-            <Button variant="primary" icon={Lock} onClick={() => act(`/quizzes/${quiz.id}/finalize?final=true`, undefined, "POST")}>Finalize</Button>
+            <>
+              {pending > 0 && <Button onClick={() => { setTab("students"); setOnlyReview(true); scrollTo({ top: 0, behavior: "smooth" }); }}>Show flagged</Button>}
+              <Button variant="primary" icon={Lock} onClick={() => act(`/quizzes/${quiz.id}/finalize?final=true`, undefined, "POST")}>Finalize marks</Button>
+            </>
           )}
         </NextStep>
       )}

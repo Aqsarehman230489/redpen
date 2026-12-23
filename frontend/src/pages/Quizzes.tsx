@@ -1,54 +1,127 @@
-import { ArrowRight, ChevronDown, Download, FileStack, FileUp, Keyboard, Loader2, Minus, Plus, Sparkles, Trash2, UploadCloud } from "lucide-react";
+import { ArrowRight, CheckCircle2, ChevronDown, Download, FileStack, FileText, FileUp, Keyboard, Loader2, Minus, Plus, RotateCcw, Sparkles, Trash2, UploadCloud } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { api, providerName, type AiSettings, type Kind, type Provider, type Question, type Quiz, type Strictness } from "../api";
 import { useQuizzes, useShared } from "../live";
 import { Badge, Button, buttonClass, Card, Empty, Field, FileButton, Loading, NextStep, Notice, PageTitle, Segmented, Stepper, useLoad } from "../ui";
 
 interface Draft { id: number | null; title: string; course: string; kind: Kind; strictness: Strictness; questions: Question[] }
-interface Reading { status: "reading" | "done" | "failed"; error?: string; title?: string; questions?: Question[] }
+interface Reading {
+  task?: string; status: "reading" | "done" | "failed"; error?: string; title?: string; questions?: Question[];
+  files?: string[]; how?: "typed" | "text" | "photo"; provider?: Provider; elapsed?: number; seconds?: number; claimed?: boolean;
+}
+interface Got { files: string[]; count: number; how?: Reading["how"]; seconds?: number; provider?: Provider }
 type Way = "upload" | "type";
 
 const blank = (number: number): Question => ({ number, qtype: "mcq", text: "", max_marks: 1, options: 4, answer_key: "A", keywords: "", tolerance: 0 });
 const draftOf = (q: Quiz): Draft => ({ id: q.id, title: q.title, course: q.course, kind: q.kind, strictness: q.strictness, questions: q.questions });
 const fresh = (): Draft => ({ id: null, title: "", course: "", kind: "photo", strictness: "normal", questions: [blank(1)] });
 
-/** Drop a photo or PDF of the quiz. The AI writes out the questions and answers. */
-function ReadQuiz({ onDone, fail }: { onDone: (r: Reading) => void; fail: (text: string) => void }) {
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Drop a photo or PDF of the quiz. A typed PDF with answers is read at once;
+    anything else goes to the AI, and the page shows the file while it reads. */
+function ReadQuiz({ onDone, fail, onBusy }: { onDone: (r: Reading) => void; fail: (text: string) => void; onBusy: (busy: boolean) => void }) {
   const ai = useLoad<AiSettings>("/ai");
   const [chosen, setChosen] = useState<Provider | null>(null);
+  const [files, setFiles] = useState<string[]>([]);
+  const [phase, setPhase] = useState<"idle" | "uploading" | "reading">("idle");
+  const [how, setHow] = useState<Reading["how"]>();
   const [since, setSince] = useState(0);
   const [seconds, setSeconds] = useState(0);
   const [over, setOver] = useState(false);
   const alive = useRef(true);
   const provider = chosen ?? ai.data?.provider ?? "ollama";
-  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; onBusy(false); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => onBusy(phase !== "idle"), [phase]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!since) return;
-    const timer = setInterval(() => setSeconds(Math.round((Date.now() - since) / 1000)), 1000);
+    const tick = () => setSeconds(Math.round((Date.now() - since) / 1000));
+    tick();
+    const timer = setInterval(tick, 1000);
     return () => clearInterval(timer);
   }, [since]);
 
-  async function read(files: File[]) {
-    if (!files.length || since) return;
+  async function follow(task: string) {
+    for (;;) {
+      if (!alive.current) return;
+      const r = await api<Reading>(`/ai/read-paper/${task}`);
+      if (!alive.current) return;
+      if (r.status === "failed") throw new Error(r.error);
+      if (r.status === "done") { onDone(r); return; }
+      await wait(1500);
+    }
+  }
+
+  async function run(work: () => Promise<void>) {
+    try { await work(); } catch (e) { if (alive.current) fail((e as Error).message); }
+    finally { if (alive.current) { setPhase("idle"); setSince(0); } }
+  }
+
+  // came back to this page while a reading was going on: follow it, or pick up its result
+  useEffect(() => {
+    void api<Reading | null>("/ai/read-paper").then((r) => {
+      if (!r?.task || !alive.current || (r.status !== "reading" && r.claimed)) return;
+      setFiles(r.files ?? []);
+      setHow(r.how);
+      setChosen(r.provider ?? null);
+      setPhase("reading");
+      setSince(Date.now() - (r.elapsed ?? 0) * 1000);
+      void run(() => follow(r.task!));
+    }).catch(() => undefined);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function read(list: File[]) {
+    if (!list.length || phase !== "idle") return;
     const form = new FormData();
-    files.forEach((f) => form.append("files", f));
-    setSeconds(0);
+    list.forEach((f) => form.append("files", f));
+    setFiles(list.map((f) => f.name));
+    setHow(list.every((f) => f.name.toLowerCase().endsWith(".pdf")) ? undefined : "photo");
+    setPhase("uploading");
     setSince(Date.now());
     fail("");
-    try {
+    void run(async () => {
       const { task } = await api<{ task: string }>(`/ai/read-paper?provider=${provider}`, { method: "POST", body: form });
-      for (;;) {
-        await new Promise((r) => setTimeout(r, 1500));
-        if (!alive.current) return;
-        const reading = await api<Reading>(`/ai/read-paper/${task}`);
-        if (reading.status === "failed") throw new Error(reading.error);
-        if (reading.status === "done") { onDone(reading); break; }
-      }
-    } catch (e) {
-      if (alive.current) fail((e as Error).message);
-    } finally {
-      if (alive.current) setSince(0);
-    }
+      setPhase("reading");
+      const first = await api<Reading>(`/ai/read-paper/${task}`);
+      setHow(first.how);
+      if (first.status === "done") { onDone(first); return; }
+      if (first.status === "failed") throw new Error(first.error);
+      await wait(1000);
+      await follow(task);
+    });
+  }
+
+  if (phase !== "idle") {
+    const laptop = provider === "ollama";
+    const hint = how === "photo"
+      ? laptop ? "The laptop AI needs 1 to 3 minutes for a photo. Google AI needs a few seconds." : "Google AI needs a few seconds."
+      : how === "text" ? (laptop ? "Typed PDF, so the AI reads its text. A minute or two on the laptop AI." : "Typed PDF, so the AI reads its text.") : "";
+    return (
+      <div className="px-5 pb-5">
+        <div className="rounded-lg border-2 border-pen/40 bg-pen-soft/60 p-4" role="status" aria-live="polite">
+          <ul className="space-y-2">
+            {files.map((name) => (
+              <li key={name} className="flex items-center gap-3">
+                <FileText className="size-5 shrink-0 text-pen" />
+                <span className="min-w-0 flex-1 truncate font-semibold">{name}</span>
+                {phase === "uploading"
+                  ? <span className="flex items-center gap-1 text-sm text-muted"><Loader2 className="size-4 animate-spin" /> uploading</span>
+                  : <span className="flex items-center gap-1 text-sm font-semibold text-tick"><CheckCircle2 className="size-4" /> uploaded</span>}
+              </li>
+            ))}
+          </ul>
+          {phase === "reading" && (
+            <div className="mt-4 flex items-center gap-3 border-t border-line pt-3">
+              <Loader2 className="size-6 shrink-0 animate-spin text-pen" />
+              <div>
+                <p className="font-display text-lg leading-tight font-bold">Reading the questions, {seconds} s</p>
+                <p className="text-sm text-muted">{hint} You can leave this page, it keeps reading.</p>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -56,13 +129,13 @@ function ReadQuiz({ onDone, fail }: { onDone: (r: Reading) => void; fail: (text:
       <label
         onDragOver={(e) => { e.preventDefault(); setOver(true); }}
         onDragLeave={() => setOver(false)}
-        onDrop={(e) => { e.preventDefault(); setOver(false); void read(Array.from(e.dataTransfer.files)); }}
+        onDrop={(e) => { e.preventDefault(); setOver(false); read(Array.from(e.dataTransfer.files)); }}
         className={`flex cursor-pointer flex-col items-center gap-2 rounded-lg border-2 border-dashed px-4 py-8 text-center transition focus-within:border-blue ${over ? "border-pen bg-pen-soft" : "border-line hover:border-pen"}`}>
-        {since ? <Loader2 className="size-8 animate-spin text-pen" /> : <UploadCloud className="size-8 text-pen" />}
-        <span className="font-display text-lg font-bold" role="status">{since ? `Reading the quiz, ${seconds} s` : "Drop the quiz here"}</span>
-        <span className="text-sm text-muted">{since ? " " : "Photo or PDF"}</span>
-        <input type="file" multiple accept="image/*,.pdf,.heic,.heif" className="sr-only" disabled={!!since}
-          onChange={(e) => { const list = Array.from(e.target.files ?? []); e.target.value = ""; void read(list); }} />
+        <UploadCloud className="size-8 text-pen" />
+        <span className="font-display text-lg font-bold">Drop the quiz here</span>
+        <span className="text-sm text-muted">Photo or PDF. A typed PDF with the answers is read at once.</span>
+        <input type="file" multiple accept="image/*,.pdf,.heic,.heif" className="sr-only"
+          onChange={(e) => { const list = Array.from(e.target.files ?? []); e.target.value = ""; read(list); }} />
       </label>
       <div className="mt-3 flex justify-end">
         <Segmented label="Read with" value={provider} options={[["ollama", providerName.ollama], ["gemini", providerName.gemini]]} onChange={setChosen} />
@@ -127,11 +200,13 @@ export default function Quizzes() {
   const { setQuizId, go, fresh: writingNew } = useShared();
   const [draft, setDraft] = useState<Draft | null>(null);
   const [way, setWay] = useState<Way>("type");
+  const [got, setGot] = useState<Got | null>(null);
+  const [reading, setReading] = useState(false);
   const [message, setMessage] = useState<{ kind: "ok" | "error" | "warn"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (writingNew) { if (!draft || draft.id !== null) { setDraft(fresh()); setWay("upload"); } return; }
+    if (writingNew) { if (!draft || draft.id !== null) { setDraft(fresh()); setWay("upload"); setGot(null); } return; }
     if (quiz && draft?.id !== quiz.id && !(draft && draft.id === null)) { setDraft(draftOf(quiz)); setWay("type"); }
   }, [quiz, draft, writingNew]);
 
@@ -148,8 +223,8 @@ export default function Quizzes() {
     }
   }
 
-  const open = (q: Quiz) => { setQuizId(q.id); setDraft(draftOf(q)); setWay("type"); setMessage(null); };
-  const start = () => { setQuizId(0); setDraft(fresh()); setWay("upload"); setMessage(null); };
+  const open = (q: Quiz) => { setQuizId(q.id); setDraft(draftOf(q)); setWay("type"); setGot(null); setMessage(null); };
+  const start = () => { setQuizId(0); setDraft(fresh()); setWay("upload"); setGot(null); setMessage(null); };
   const saveAndGo = () => act(async () => {
     let id = draft!.id;
     if (changed) {
@@ -197,7 +272,7 @@ export default function Quizzes() {
   const total = draft?.questions.reduce((s, q) => s + (Number(q.max_marks) || 0), 0) ?? 0;
   const changed = !saved || JSON.stringify(draftOf(saved)) !== JSON.stringify(draft);
   const unanswered = draft?.questions.find((q) => !q.answer_key.trim());
-  const ready = !!draft?.title.trim() && !!draft.questions.length && !unanswered && way === "type";
+  const ready = !!draft?.title.trim() && !!draft.questions.length && !unanswered && (way === "type" || !!got);
 
   if (error) return <Notice kind="error">{error}</Notice>;
   if (loading) return <Loading />;
@@ -247,16 +322,34 @@ export default function Quizzes() {
               </div>
             </div>
 
-            {way === "upload" ? (
+            {way === "upload" && !got && (
               <div className="pt-4">
-                <ReadQuiz key={draft.id ?? "new"} fail={(text) => setMessage(text ? { kind: "error", text } : null)}
+                <ReadQuiz key={draft.id ?? "new"} onBusy={setReading} fail={(text) => setMessage(text ? { kind: "error", text } : null)}
                   onDone={(r) => {
                     setDraft((d) => d && { ...d, title: d.title || r.title || "", questions: r.questions! });
-                    setWay("type");
-                    setMessage({ kind: "warn", text: `The AI found ${r.questions!.length} questions. Check the answers.` });
+                    setGot({ files: r.files ?? [], count: r.questions!.length, how: r.how, seconds: r.seconds, provider: r.provider });
+                    setMessage(null);
                   }} />
               </div>
-            ) : (
+            )}
+            {way === "upload" && got && (
+              <div className="px-5 pt-4">
+                <div className="flex flex-wrap items-center gap-3 rounded-lg border-2 border-tick/40 bg-tick/10 p-4" role="status">
+                  <CheckCircle2 className="size-6 shrink-0 text-tick" />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold">
+                      <span className="break-all">{got.files.join(", ") || "Quiz"}</span> uploaded, {got.count} question{got.count === 1 ? "" : "s"} read
+                    </p>
+                    <p className="text-sm text-muted">
+                      {got.how === "typed" ? "The answers were taken from the PDF, no AI needed."
+                        : `Read by ${providerName[got.provider ?? "ollama"]}${got.seconds ? ` in ${got.seconds} s` : ""}. Check the answers below.`}
+                    </p>
+                  </div>
+                  <Button icon={RotateCcw} onClick={() => setGot(null)}>Upload another</Button>
+                </div>
+              </div>
+            )}
+            {(way === "type" || got) && (
               <>
                 <ol className="px-5">
                   {draft.questions.map((q, i) => (
@@ -289,9 +382,9 @@ export default function Quizzes() {
             </details>
           </section>
 
-          <NextStep text={way === "type"
+          <NextStep text={way === "type" || got
             ? <><strong className="text-text">{draft.questions.length} questions, {total} marks.</strong>{unanswered ? ` Question ${unanswered.number} has no answer.` : ""}</>
-            : <strong className="text-text">Upload the quiz, or type it.</strong>}>
+            : <strong className="text-text">{reading ? "Reading the quiz..." : "Upload the quiz, or type it."}</strong>}>
             {draft.id && !changed && draft.kind === "sheet" && <a className={buttonClass()} href={`/api/quizzes/${draft.id}/template.pdf`}><Download className="size-4" /> Answer sheet</a>}
             <Button variant="primary" icon={ArrowRight} busy={busy} onClick={saveAndGo} disabled={!ready}>{changed ? "Save and continue" : "Continue"}</Button>
           </NextStep>

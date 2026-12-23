@@ -17,7 +17,7 @@ def _safe(value):
 def summary_rows(data: dict) -> list[list]:
     questions = data["questions"]
     header = ["Roll no", "Name", *[f"Q{q['number']} ({q['max_marks']:g})" for q in questions],
-              "Total", "Out of", "Percent", "Still to review", "Sheet file"]
+              "Total", "Out of", "Percent", "Flagged, not looked at", "Sheet file"]
     rows = [header]
     for s in data["students"]:
         marks = {a["number"]: a["marks"] for a in s["answers"]}

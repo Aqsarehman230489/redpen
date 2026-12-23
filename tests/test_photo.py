@@ -174,3 +174,61 @@ def test_pages_of_one_student_and_crash_recovery(client, quiz):
                       questions=quiz["questions"])).status_code == 409
     refused = client.post("/api/benchmarks", json=dict(kind="compare", quiz_id=other["id"]))
     assert refused.status_code == 409
+
+
+def typed_pdf(lines: list[str]) -> bytes:
+    from reportlab.pdfgen import canvas
+    out = BytesIO()
+    page = canvas.Canvas(out)
+    for i, line in enumerate(lines):
+        page.drawString(60, 790 - 18 * i, line)
+    page.save()
+    return out.getvalue()
+
+
+def read_quiz(client, name: str, data: bytes) -> dict:
+    reply = client.post("/api/ai/read-paper", files=[("files", (name, data, "application/pdf"))])
+    assert reply.status_code == 202, reply.text
+    task = reply.json()["task"]
+    for _ in range(200):
+        reading = client.get(f"/api/ai/read-paper/{task}").json()
+        if reading["status"] != "reading":
+            return reading
+        time.sleep(0.1)
+    raise AssertionError("the paper was never read")
+
+
+def test_typed_pdf_with_answers_needs_no_model(client):
+    before = len(mock_model.seen)
+    reading = read_quiz(client, "key.pdf", typed_pdf([
+        "Operating Systems Quiz 3",
+        "1. Which call makes a new process? (1 mark)",
+        "A) exec  B) fork  C) wait  D) exit",
+        "Answer: B",
+        "2. How many threads run when OMP_NUM_THREADS is 4?",
+        "Answer: 4",
+        "3. What is a race condition? (2 marks)",
+        "Answer: two threads change shared data at once and the result depends on timing",
+    ]))
+    assert reading["status"] == "done" and reading["how"] == "typed", reading
+    assert len(mock_model.seen) == before                       # no model call at all
+    assert reading["title"] == "Operating Systems Quiz 3" and reading["files"] == ["key.pdf"]
+    q1, q2, q3 = reading["questions"]
+    assert (q1["qtype"], q1["answer_key"], q1["options"]) == ("mcq", "B", 4)
+    assert (q2["qtype"], q2["answer_key"]) == ("numeric", "4")
+    assert (q3["qtype"], q3["max_marks"]) == ("short", 2)
+    latest = client.get("/api/ai/read-paper").json()
+    assert latest["claimed"] and latest["status"] == "done"       # not offered again on the next visit
+
+
+def test_typed_pdf_without_answers_goes_to_the_model_as_text(client):
+    reading = read_quiz(client, "quiz.pdf", typed_pdf([
+        "Parallel Computing Quiz 1",
+        "1. What does fork return in the child process?",
+        "2. Name one collective operation in MPI.",
+        "3. Answer: __________ (students write here)",
+    ]))
+    assert reading["status"] == "done" and reading["how"] == "text", reading
+    call = mock_model.seen[-1]
+    assert call["images"] == 0 and "<<<" in call["prompt"] and "What does fork return" in call["prompt"]
+    assert "at most 120 characters" in call["prompt"]             # the laptop model writes less

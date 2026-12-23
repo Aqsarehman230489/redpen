@@ -45,6 +45,22 @@ def decode_pages(data: bytes, filename: str) -> list[Image.Image]:
     raise ValueError(f"{filename}: only PDF, PNG, JPG, HEIC, TIFF, BMP or WEBP files are accepted")
 
 
+def pdf_text(data: bytes) -> str | None:
+    """The printed text of a typed PDF, page by page. None for a scan or a
+    photo saved as PDF, which has no text layer and has to be looked at."""
+    try:
+        doc = pdfium.PdfDocument(data)
+        if not 1 <= len(doc) <= 4:
+            return None
+        pages = [doc[i].get_textpage().get_text_range() for i in range(len(doc))]
+    except Exception:
+        return None
+    if any(sum(ch.isalpha() for ch in page) < 40 for page in pages):
+        return None
+    tidy = ["\n".join(" ".join(line.split()) for line in page.splitlines() if line.strip()) for page in pages]
+    return "\n\n".join(tidy)
+
+
 def split_into_sheets(data: bytes, filename: str, pages_per_sheet: int) -> list[tuple[str, str, list]]:
     """One file is one student. A class PDF with many students is cut every
     `pages_per_sheet` pages. Returns (name, digest, pages) tuples."""
