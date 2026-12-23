@@ -6,7 +6,7 @@ import { Badge, Card, Loading, Notice, PageTitle, Segmented, useLoad } from "../
 function Box({ title, sub, on = true, tone = "slate" }: { title: string; sub: ReactNode; on?: boolean; tone?: "slate" | "indigo" | "violet" }) {
   const t = { slate: "border-line bg-sheet", indigo: "border-blue bg-blue-soft", violet: "border-pen bg-pen-soft" }[tone];
   return (
-    <div className={`min-w-0 flex-1 rounded-xl border-2 px-3 py-2 text-center ${t} ${on ? "" : "border-dashed opacity-50"}`}>
+    <div className={`min-w-0 flex-1 rounded-md border-2 px-3 py-2 text-center ${t} ${on ? "" : "border-dashed opacity-50"}`}>
       <div className="font-display text-sm font-bold">{title}</div>
       <div className="text-xs text-muted">{sub}</div>
     </div>
@@ -60,7 +60,7 @@ export default function Architecture() {
         <Down label="starts one C program and reads one JSON line per event" />
         <div className="mx-auto flex max-w-sm"><Box title="Supervisor (C)" sub="checkpoints, restarts after a crash or silence, pause" tone="violet" /></div>
         <Down label="runs the engine as a child process" />
-        <div className={`rounded-2xl border-2 border-blue/40 p-3 ${available ? "" : "border-dashed opacity-60"}`}>
+        <div className={`rounded-lg border-2 border-blue/40 p-3 ${available ? "" : "border-dashed opacity-60"}`}>
           <div className="mb-2 flex items-center justify-between text-sm font-bold text-blue">{modeName[mode]} engine <Badge tone={available ? "green" : "amber"}>{available ? "available here" : "unavailable here"}</Badge></div>
           <div className="flex justify-center"><div className="w-full max-w-sm"><Box title={master[mode][0]} sub={master[mode][1]} tone="violet" /></div></div>
           <Down label={mpi ? "MPI messages: tasks down, results up" : mode === "cuda" ? "function calls" : "shared memory"} />

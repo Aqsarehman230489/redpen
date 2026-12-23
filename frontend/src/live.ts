@@ -38,6 +38,8 @@ export function useLive(listener: Listener) {
 export interface Shared {
   quizzes: Quiz[] | null;
   quiz: Quiz | null;
+  /** a new quiz is being written, so no quiz is picked */
+  fresh: boolean;
   quizzesError: string;
   reloadQuizzes: () => Promise<void>;
   setQuizId: (id: number | null) => void;

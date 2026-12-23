@@ -57,7 +57,7 @@ function ReadQuiz({ onDone, fail }: { onDone: (r: Reading) => void; fail: (text:
         onDragOver={(e) => { e.preventDefault(); setOver(true); }}
         onDragLeave={() => setOver(false)}
         onDrop={(e) => { e.preventDefault(); setOver(false); void read(Array.from(e.dataTransfer.files)); }}
-        className={`flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 border-dashed px-4 py-8 text-center transition focus-within:border-blue ${over ? "border-pen bg-pen-soft" : "border-line hover:border-pen"}`}>
+        className={`flex cursor-pointer flex-col items-center gap-2 rounded-lg border-2 border-dashed px-4 py-8 text-center transition focus-within:border-blue ${over ? "border-pen bg-pen-soft" : "border-line hover:border-pen"}`}>
         {since ? <Loader2 className="size-8 animate-spin text-pen" /> : <UploadCloud className="size-8 text-pen" />}
         <span className="font-display text-lg font-bold" role="status">{since ? `Reading the quiz, ${seconds} s` : "Drop the quiz here"}</span>
         <span className="text-sm text-muted">{since ? " " : "Photo or PDF"}</span>
@@ -124,13 +124,16 @@ function QuestionRow({ q, edit, remove }: { q: Question; edit: (patch: Partial<Q
 
 export default function Quizzes() {
   const { data, quiz, error, loading, reload } = useQuizzes();
-  const { setQuizId, go } = useShared();
+  const { setQuizId, go, fresh: writingNew } = useShared();
   const [draft, setDraft] = useState<Draft | null>(null);
   const [way, setWay] = useState<Way>("type");
   const [message, setMessage] = useState<{ kind: "ok" | "error" | "warn"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => { if (quiz && draft?.id !== quiz.id && !(draft && draft.id === null)) { setDraft(draftOf(quiz)); setWay("type"); } }, [quiz, draft]);
+  useEffect(() => {
+    if (writingNew) { if (!draft || draft.id !== null) { setDraft(fresh()); setWay("upload"); } return; }
+    if (quiz && draft?.id !== quiz.id && !(draft && draft.id === null)) { setDraft(draftOf(quiz)); setWay("type"); }
+  }, [quiz, draft, writingNew]);
 
   async function act(work: () => Promise<string | void>) {
     setBusy(true);
@@ -146,7 +149,7 @@ export default function Quizzes() {
   }
 
   const open = (q: Quiz) => { setQuizId(q.id); setDraft(draftOf(q)); setWay("type"); setMessage(null); };
-  const start = () => { setDraft(fresh()); setWay("upload"); setMessage(null); };
+  const start = () => { setQuizId(0); setDraft(fresh()); setWay("upload"); setMessage(null); };
   const saveAndGo = () => act(async () => {
     let id = draft!.id;
     if (changed) {
@@ -237,7 +240,7 @@ export default function Quizzes() {
               <div role="radiogroup" aria-label="Questions and answers" className="grid gap-3 sm:grid-cols-2">
                 {([["upload", "Upload the quiz", FileUp], ["type", "Type them", Keyboard]] as const).map(([key, title, Icon]) => (
                   <button key={key} type="button" role="radio" aria-checked={way === key} onClick={() => setWay(key)}
-                    className={`flex items-center gap-3 rounded-2xl border-2 px-4 py-3 text-left font-display font-bold transition ${way === key ? "border-pen bg-pen-soft" : "border-line hover:border-pen"}`}>
+                    className={`flex items-center gap-3 rounded-lg border-2 px-4 py-3.5 text-left font-semibold transition ${way === key ? "border-pen bg-pen-soft" : "border-line hover:border-pen"}`}>
                     <Icon className={`size-5 shrink-0 ${way === key ? "text-pen" : "text-muted"}`} /> {title}
                   </button>
                 ))}
@@ -263,7 +266,7 @@ export default function Quizzes() {
                 </ol>
                 <div className="border-t border-line p-4">
                   <button type="button" onClick={() => setDraft({ ...draft, questions: [...draft.questions, blank(nextNumber())] })}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-line py-3 text-sm font-semibold text-muted hover:border-pen hover:text-pen">
+                    className="flex w-full items-center justify-center gap-2 rounded-md border-2 border-dashed border-line py-3 text-sm font-semibold text-muted hover:border-pen hover:text-pen">
                     <Plus className="size-4" /> Add question
                   </button>
                 </div>

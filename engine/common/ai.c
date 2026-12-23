@@ -113,7 +113,7 @@ static void request_body(rp_buf *b, const rp_ai *ai, const char *prompt,
     rp_buff(b, "{\"model\":");
     rp_buf_str(b, ai->model);
     rp_buff(b, ",\"stream\":false,\"think\":false,\"format\":\"json\",\"keep_alive\":\"15m\","
-               "\"options\":{\"temperature\":0,\"num_ctx\":12288},"
+               "\"options\":{\"temperature\":0,\"num_ctx\":8192},"
                "\"messages\":[{\"role\":\"user\",\"content\":");
     rp_buf_str(b, prompt);
     if (n) {

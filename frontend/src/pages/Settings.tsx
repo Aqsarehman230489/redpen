@@ -7,7 +7,10 @@ export interface Defaults { mode: Mode; workers: number; threads: number; checkp
 const base: Defaults = { mode: "pthreads", workers: 2, threads: 2, checkpoint_every: 5 };
 
 export function loadDefaults(): Defaults {
-  try { return { ...base, ...JSON.parse(localStorage.getItem("redpen.defaults") ?? "{}") }; } catch { return base; }
+  try {
+    const d: Defaults = { ...base, ...JSON.parse(localStorage.getItem("redpen.defaults") ?? "{}") };
+    return d.mode === "cuda" ? { ...d, mode: "pthreads" } : d;    /* cuda is not offered for marking */
+  } catch { return base; }
 }
 
 function AiCard() {
@@ -42,7 +45,7 @@ function AiCard() {
       <Segmented label="Default" value={form.provider} onChange={(provider) => set({ provider })}
         options={[["ollama", providerName.ollama], ["gemini", providerName.gemini]]} />
       <div className="mt-4 grid gap-4 md:grid-cols-2">
-        <div className="space-y-3 rounded-2xl border-2 border-line p-4">
+        <div className="space-y-3 rounded-lg border-2 border-line p-4">
           <p className="font-display font-bold">Laptop AI (Ollama)</p>
           <Field label="Model">
             <input className="field" list="local-models" value={form.ollama_model} onChange={(e) => set({ ollama_model: e.target.value })} />
@@ -51,7 +54,7 @@ function AiCard() {
           <Field label="Address"><input className="field" value={form.ollama_url} onChange={(e) => set({ ollama_url: e.target.value })} /></Field>
           <Button icon={PlugZap} busy={busy === "ollama"} onClick={() => save("ollama")}>Save and test</Button>
         </div>
-        <div className="space-y-3 rounded-2xl border-2 border-line p-4">
+        <div className="space-y-3 rounded-lg border-2 border-line p-4">
           <p className="font-display font-bold">Google AI (Gemini)</p>
           <Field label="API key">
             <input className="field" type="password" autoComplete="off" value={key} onChange={(e) => setKey(e.target.value)} placeholder={form.has_key ? "A key is saved. Paste a new one to change it" : "Paste your key"} />
@@ -93,7 +96,7 @@ export default function Settings() {
           <div className="grid grid-cols-2 gap-3">
             <Field label="Engine">
               <select className="field" value={form.mode} onChange={(e) => setForm({ ...form, mode: e.target.value as Mode })}>
-                {(Object.keys(info.modes) as Mode[]).filter((m) => info.modes[m].available).map((m) => <option key={m} value={m}>{modeName[m]}</option>)}
+                {(Object.keys(info.modes) as Mode[]).filter((m) => info.modes[m].available && m !== "cuda").map((m) => <option key={m} value={m}>{modeName[m]}</option>)}
               </select>
             </Field>
             <span />

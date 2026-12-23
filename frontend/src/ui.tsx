@@ -21,12 +21,16 @@ export function useLoad<T>(path: string | null) {
   return { data, error, loading, reload, setData };
 }
 
+/** The heading of a sheet, underlined once by the red pen. */
 export function PageTitle({ title, sub, children }: { title: string; sub?: string; children?: ReactNode }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-      <div className="max-w-2xl">
-        <h1 className="text-[28px] leading-tight font-bold">{title}</h1>
-        {sub && <p className="mt-1 text-muted">{sub}</p>}
+    <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+      <div className="max-w-3xl">
+        <h1 className="text-[44px] leading-[0.92] sm:text-[60px]">{title}</h1>
+        <svg viewBox="0 0 220 14" className="mt-1.5 h-3 w-44" aria-hidden>
+          <path key={title} d="M3 9 C 50 2, 110 3, 150 7 S 205 11, 216 4" pathLength="1" className="ink ink-slow" fill="none" stroke="var(--pen)" strokeWidth="3.5" strokeLinecap="round" />
+        </svg>
+        {sub && <p className="mt-2 text-muted">{sub}</p>}
       </div>
       {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
     </div>
@@ -49,13 +53,13 @@ export function Card({ title, action, children, className = "" }:
 }
 
 const variants = {
-  primary: "bg-pen text-white shadow-[0_3px_0_0_#9d0f2e] hover:brightness-108 active:translate-y-[2px] active:shadow-[0_1px_0_0_#9d0f2e]",
-  secondary: "border border-line bg-sheet text-text hover:border-faint hover:bg-soft",
-  danger: "border border-line bg-sheet text-pen-deep hover:border-pen hover:bg-pen-soft",
+  primary: "bg-pen text-white shadow-[0_3px_0_0_var(--pen-deep)] hover:brightness-110 active:translate-y-[2px] active:shadow-none",
+  secondary: "border-2 border-text/75 bg-sheet text-text hover:bg-soft",
+  danger: "border-2 border-line bg-sheet text-pen-deep hover:border-pen hover:bg-pen-soft",
   ghost: "text-muted hover:bg-soft hover:text-text",
 };
 export const buttonClass = (variant: keyof typeof variants = "secondary", size: "md" | "lg" = "md") =>
-  `inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition disabled:pointer-events-none disabled:opacity-45 ${size === "lg" ? "px-6 py-3 text-base" : "px-3.5 py-2 text-sm"} ${variants[variant]}`;
+  `inline-flex items-center justify-center gap-2 rounded-md font-semibold transition disabled:pointer-events-none disabled:opacity-45 ${size === "lg" ? "px-6 py-3 text-base" : "px-3.5 py-2 text-sm"} ${variants[variant]}`;
 
 export function Button({ variant = "secondary", size = "md", icon: Icon, busy, children, className = "", ...rest }:
   ButtonHTMLAttributes<HTMLButtonElement> & { variant?: keyof typeof variants; size?: "md" | "lg"; icon?: LucideIcon; busy?: boolean }) {
@@ -101,7 +105,7 @@ export function Notice({ kind = "info", children }: { kind?: "info" | "error" | 
   } as const;
   const [bg, color, Icon] = style[kind];
   return (
-    <div role={kind === "error" ? "alert" : "status"} className={`mb-4 flex items-start gap-2.5 rounded-xl px-4 py-3 text-sm ${bg}`}>
+    <div role={kind === "error" ? "alert" : "status"} className={`mb-4 flex items-start gap-2.5 rounded-md px-4 py-3 text-sm ${bg}`}>
       <Icon className={`mt-0.5 size-4 shrink-0 ${color}`} />
       <div>{children}</div>
     </div>
@@ -133,7 +137,7 @@ export function Stat({ label, value, hint, icon: Icon }: { label: string; value:
       <div className="flex items-center justify-between text-[13px] font-semibold text-muted">
         {label} {Icon && <Icon className="size-4" />}
       </div>
-      <div className="font-display mt-1 text-3xl font-bold">{value}</div>
+      <div className="font-display mt-1 text-4xl font-extrabold">{value}</div>
       {hint && <div className="text-xs text-faint">{hint}</div>}
     </div>
   );
@@ -154,19 +158,25 @@ export function Field({ label, children, className = "" }: { label: string; chil
   );
 }
 
-/** Pick one of a few choices, all visible. */
+/** Pick one of a few choices, filled in like the bubbles of an answer sheet. */
 export function Segmented<T extends string | number>({ label, options, value, onChange }:
   { label: string; options: [T, string][]; value: T; onChange: (v: T) => void }) {
   return (
     <div>
       <span className="label">{label}</span>
-      <div role="radiogroup" aria-label={label} className="inline-flex flex-wrap gap-0.5 rounded-xl bg-soft p-1">
-        {options.map(([key, text]) => (
-          <button key={key} type="button" role="radio" aria-checked={value === key} onClick={() => onChange(key)}
-            className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition ${value === key ? "bg-sheet text-text shadow-sm" : "text-muted hover:text-text"}`}>
-            {text}
-          </button>
-        ))}
+      <div role="radiogroup" aria-label={label} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-1">
+        {options.map(([key, text]) => {
+          const on = value === key;
+          return (
+            <button key={key} type="button" role="radio" aria-checked={on} onClick={() => onChange(key)}
+              className={`group inline-flex items-center gap-1.5 rounded-md py-1 text-sm font-semibold transition-colors ${on ? "text-text" : "text-muted hover:text-text"}`}>
+              <span className={`flex size-[18px] shrink-0 items-center justify-center rounded-full border-2 transition-colors ${on ? "border-text bg-text" : "border-faint group-hover:border-text"}`}>
+                {on && <span className="pop size-1 rounded-full bg-sheet/60" />}
+              </span>
+              {text}
+            </button>
+          );
+        })}
       </div>
     </div>
   );
@@ -192,11 +202,16 @@ export function Stepper({ label, value, onChange, min, max, step = 1 }:
 
 export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: [T, string][]; value: T; onChange: (t: T) => void }) {
   return (
-    <div role="tablist" className="mb-4 flex flex-wrap gap-1.5">
+    <div role="tablist" className="mb-5 flex flex-wrap gap-x-6 gap-y-1 border-b border-line">
       {tabs.map(([key, label]) => (
         <button key={key} type="button" role="tab" aria-selected={value === key} onClick={() => onChange(key)}
-          className={`rounded-full px-4 py-1.5 text-sm font-semibold transition ${value === key ? "bg-text text-desk" : "text-muted hover:bg-sheet hover:text-text"}`}>
+          className={`relative pb-2.5 text-sm font-semibold transition-colors ${value === key ? "text-text" : "text-muted hover:text-text"}`}>
           {label}
+          {value === key && (
+            <svg viewBox="0 0 100 8" preserveAspectRatio="none" className="absolute -bottom-1 left-0 h-2 w-full" aria-hidden>
+              <path d="M2 5 C 30 1.5, 70 2, 98 4.5" pathLength="1" className="ink" fill="none" stroke="var(--pen)" strokeWidth="3" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+            </svg>
+          )}
         </button>
       ))}
     </div>
@@ -206,8 +221,8 @@ export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: [T, st
 /** The bar at the bottom of a step that leads to the next one. */
 export function NextStep({ text, children }: { text: ReactNode; children: ReactNode }) {
   return (
-    <div className="sticky bottom-3 z-[5] mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-sheet/95 px-5 py-3 shadow-[0_18px_40px_-20px_rgb(23_28_79/0.5)] backdrop-blur">
-      <p className="text-sm text-muted">{text}</p>
+    <div className="field-panel sticky bottom-3 z-[5] mt-6 flex flex-wrap items-center justify-between gap-3 px-5 py-3 shadow-[0_22px_44px_-18px_rgb(3_6_40/0.75)]">
+      <p className="text-sm text-on-muted [&_strong]:!text-on">{text}</p>
       <div className="flex flex-wrap gap-2">{children}</div>
     </div>
   );

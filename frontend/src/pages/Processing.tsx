@@ -2,13 +2,61 @@ import { AlertTriangle, ArrowRight, ChevronDown, Cpu, Pause, Play, RotateCcw, Sq
 import { useEffect, useState } from "react";
 import { api, modeName, ms, providerName, when, type AiSettings, type Job, type JobDetail, type Mode, type Provider, type Sheet, type SystemInfo } from "../api";
 import { useLive, useQuizzes, useShared } from "../live";
-import { Badge, Button, Card, Empty, Loading, Notice, PageTitle, Segmented, statusTone, Stepper, useLoad } from "../ui";
+import { Badge, Button, Card, Empty, Loading, NextStep, Notice, PageTitle, Segmented, statusTone, Stepper, useLoad } from "../ui";
 import { EngineArt } from "../engines";
 import { loadDefaults } from "./Settings";
 
 const lane = ["var(--s1)", "var(--s2)", "var(--s3)", "var(--pen)"];
 
 type Cell = { status: string; worker: number | null; score: number | null; max: number; since?: number };
+
+const bright = ["#93a2ff", "#ffb04a", "#3fdcc2", "#ff8aa0"];
+
+/** The live view: a big counter, and one lane per worker filling up with marked papers. */
+function Live({ sheets, cells, job, active }: { sheets: Sheet[]; cells: Record<number, Cell>; job: Job | null; active: boolean }) {
+  const workers = [...new Set(Object.values(cells).map((c) => c.worker).filter((w): w is number => w != null))].sort((a, b) => a - b);
+  const marked = sheets.filter((s) => cells[s.id]?.status === "completed").length;
+  const total = Object.keys(cells).length || sheets.filter((s) => s.status !== "checked").length;
+  return (
+    <section className="field-panel mb-6 grid items-center gap-6 p-5 md:grid-cols-[minmax(11rem,auto)_1fr] md:p-7" aria-live="polite">
+      <div>
+        <div className="flex items-center gap-2 text-[13px] font-semibold text-on-muted">
+          {active && <span className="blink size-2 rounded-full bg-[#ff3b55]" />}
+          {active ? (job?.status === "paused" ? "Paused" : "Marking now") : job?.status === "completed" ? "Done" : "Ready"}
+        </div>
+        <div className="tnum font-display text-[88px] leading-[0.84] font-black text-on">{marked}<span className="text-[46px] text-on-faint">/{total}</span></div>
+        <div className="mt-1 text-sm text-on-muted">{job?.stats.wall_ms != null ? `${modeName[job.mode]}, ${ms(job.stats.wall_ms)}` : job ? modeName[job.mode] : "Press Mark to start"}</div>
+      </div>
+      <ul className="min-w-0 space-y-2.5">
+        {workers.map((w) => {
+          const mine = sheets.filter((s) => cells[s.id]?.worker === w);
+          const finished = mine.filter((s) => cells[s.id]?.status === "completed");
+          const reading = active ? mine.find((s) => cells[s.id]?.status === "assigned") : undefined;
+          const color = bright[w % bright.length];
+          return (
+            <li key={w} className="flex items-center gap-3">
+              <span className="w-[4.5rem] shrink-0 text-sm font-semibold" style={{ color }}>Worker {w}</span>
+              <div className="flex h-12 min-w-0 flex-1 items-center gap-1.5 overflow-hidden rounded-md bg-white/[0.07] px-2" style={{ boxShadow: `inset 3px 0 0 ${color}` }}>
+                {finished.slice(-18).map((s) => (
+                  <span key={s.id} className="pop relative h-9 w-7 shrink-0 rounded-[2px] bg-white" title={s.name || s.filename}>
+                    <svg viewBox="0 0 20 20" className="absolute inset-1"><path d="M3 11 L 8 16 L 17 4" fill="none" stroke="#ef233c" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                  </span>
+                ))}
+                {reading && (
+                  <span className="relative h-9 w-7 shrink-0 -translate-y-0.5 overflow-hidden rounded-[2px] bg-white" style={{ boxShadow: `0 0 0 2px ${color}` }}>
+                    <span className="reading absolute inset-x-0 h-0.5" style={{ background: color, boxShadow: `0 0 8px 2px ${color}` }} />
+                  </span>
+                )}
+              </div>
+              <span className="tnum w-8 text-right font-display text-3xl leading-none font-black text-on">{finished.length}</span>
+            </li>
+          );
+        })}
+        {!workers.length && <li className="text-sm text-on-muted">The workers show up here when marking starts.</li>}
+      </ul>
+    </section>
+  );
+}
 
 /** One small paper per sheet. It shows who is marking it and then its score. */
 function Desk({ sheets, cells, running, timed }: { sheets: Sheet[]; cells: Record<number, Cell>; running: boolean; timed: boolean }) {
@@ -135,7 +183,7 @@ export default function Processing() {
   };
 
   if (loading || system.loading) return <Loading />;
-  if (!quiz || !info) return <><PageTitle title="Marking" /><Card><Empty icon={Cpu} title="No quiz yet" /></Card></>;
+  if (!quiz || !info) return <><PageTitle title="Marking" /><Card><Empty icon={Cpu} title="No quiz picked"><Button variant="primary" className="mt-2" onClick={() => go("quizzes")}>Quiz & Answers</Button></Empty></Card></>;
   if (!sheets.loading && !list.length) return (
     <><PageTitle title="Marking" />
       <Card><Empty icon={Cpu} title="No papers yet"><Button variant="primary" className="mt-2" onClick={() => go("upload")}>Add papers</Button></Empty></Card></>
@@ -151,25 +199,26 @@ export default function Processing() {
       <PageTitle title="Marking" sub={quiz.title} />
       {error && <Notice kind="error">{error}</Notice>}
 
-      {photo && (
-        <section className="panel mb-4 flex flex-wrap items-end gap-4 p-5">
-          <Segmented label="AI" value={provider} options={[["ollama", providerName.ollama], ["gemini", providerName.gemini]]} onChange={setChosen} />
-          {provider === "gemini" && ai.data && !ai.data.has_key && <a href="#/settings" className="py-2 text-sm font-semibold text-pen-deep hover:underline">Add a Google key in Settings</a>}
-        </section>
-      )}
+
+      <Live sheets={list} cells={cells} job={job} active={active} />
 
       <section className="panel p-5">
-        <div role="radiogroup" aria-label="Engine" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {(Object.keys(info.modes) as Mode[]).map((m) => {
-            const ok = info.modes[m].available && !(photo && m === "cuda");
+        {photo && (
+          <div className="mb-4 flex flex-wrap items-end gap-4 border-b border-line pb-4">
+            <Segmented label="AI" value={provider} options={[["ollama", providerName.ollama], ["gemini", providerName.gemini]]} onChange={setChosen} />
+          {provider === "gemini" && ai.data && !ai.data.has_key && <a href="#/settings" className="py-2 text-sm font-semibold text-pen-deep hover:underline">Add a Google key in Settings</a>}
+          </div>
+        )}
+        <div role="radiogroup" aria-label="Engine" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          {(Object.keys(info.modes) as Mode[]).filter((m) => m !== "cuda").map((m) => {
+            const ok = info.modes[m].available, on = mode === m;
             return (
-              <button key={m} type="button" role="radio" aria-checked={mode === m} disabled={!ok || active} onClick={() => set({ mode: m, demo: "none" })} title={info.modes[m].reason}
-                className={`flex items-center gap-3 rounded-2xl border-2 p-3 text-left transition disabled:cursor-not-allowed ${mode === m ? "border-blue bg-blue-soft" : "border-line hover:border-blue"} ${ok ? "" : "opacity-50"}`}>
-                <span className={`rounded-xl p-2 ${mode === m ? "bg-sheet" : "bg-soft"}`}><EngineArt mode={m} /></span>
-                <span className="min-w-0">
-                  <span className="block font-display font-bold">{modeName[m]}</span>
-                  {!ok && <span className="block text-xs text-muted">{m === "cuda" ? (photo ? "Not for photos" : "Needs an NVIDIA GPU") : "Not installed"}</span>}
-                </span>
+              <button key={m} type="button" role="radio" aria-checked={on} disabled={!ok || active} onClick={() => set({ mode: m, demo: "none" })} title={info.modes[m].reason}
+                className={`group relative flex flex-col items-start gap-2 rounded-lg border-2 p-3.5 text-left transition disabled:cursor-not-allowed ${on ? "border-text bg-soft" : "border-line hover:border-text/50"} ${ok ? "" : "opacity-50"}`}>
+                <span className={`absolute top-3 right-3 flex size-[18px] items-center justify-center rounded-full border-2 ${on ? "border-text bg-text" : "border-faint"}`} aria-hidden />
+                <EngineArt mode={m} />
+                <span className="font-display text-xl leading-tight font-extrabold">{modeName[m]}</span>
+                {!ok && <span className="-mt-1 text-xs text-muted">Not installed</span>}
               </button>
             );
           })}
@@ -184,7 +233,7 @@ export default function Processing() {
           <summary className="flex w-fit cursor-pointer list-none items-center gap-1 text-sm font-semibold text-blue">
             <ChevronDown className="size-4 transition-transform group-open:rotate-180" /> More settings
           </summary>
-          <div className="mt-3 flex flex-wrap items-end gap-4 rounded-2xl bg-soft p-4">
+          <div className="mt-3 flex flex-wrap items-end gap-4 rounded-lg bg-soft p-4">
             {(mode === "openmp" || mode === "mpi" || mode === "hybrid") && (
               <>
                 <Segmented label="Load balancing" value={form.schedule} onChange={(schedule) => set({ schedule })}
@@ -253,13 +302,10 @@ export default function Processing() {
       </section>
 
       {job?.status === "completed" && (
-        <div className="sticky bottom-3 z-[5] mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-tick bg-sheet px-5 py-3 shadow-[0_18px_40px_-20px_rgb(23_28_79/0.5)]">
-          <p className="text-sm"><strong>{job.completed} marked</strong> with {modeName[job.mode]} in {ms(job.stats.wall_ms)}</p>
-          <div className="flex gap-2">
-            <Button onClick={() => go("workers")}>Workers</Button>
-            <Button variant="primary" icon={ArrowRight} onClick={() => go("results")}>Results</Button>
-          </div>
-        </div>
+        <NextStep text={<><strong>{job.completed} marked</strong> with {modeName[job.mode]} in {ms(job.stats.wall_ms)}</>}>
+          <Button onClick={() => go("workers")}>Workers</Button>
+          <Button variant="primary" icon={ArrowRight} onClick={() => go("results")}>Results</Button>
+        </NextStep>
       )}
 
       {log.length > 0 && (

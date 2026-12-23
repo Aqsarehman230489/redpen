@@ -1,71 +1,85 @@
 @import "tailwindcss";
 @import "@fontsource-variable/bricolage-grotesque/opsz.css";
-@import "@fontsource-variable/figtree";
+@import "@fontsource-variable/big-shoulders-display";
+@import "@fontsource-variable/instrument-sans";
 @import "@fontsource/caveat/600.css";
 @import "@fontsource/caveat/700.css";
 
-/* the look: a teacher's marking desk. white paper on a cool desk, fountain pen
-   ink for text, the red pen for marks, a highlighter for "look here". */
+/* the look: blue ballpoint, red pen, white paper.
+   the app is the desk of a teacher at marking time. the desk is the blue of a
+   student's pen, every page is one sheet of paper on it with the corner marks
+   of an answer sheet, choices are filled in like answer bubbles, and the red
+   pen draws the progress through the four steps. */
 :root {
   color-scheme: light;
-  --desk: #eef0f9;
+  --field: #1b26a6;
+  --field-deep: #121a7d;
+  --on: #ffffff;
+  --on-muted: #c4caff;
+  --on-faint: #8790e0;
+  --desk: #f4f5fb;
   --sheet: #ffffff;
-  --soft: #f5f6fd;
-  --line: #e0e3f3;
-  --text: #171c4f;
-  --muted: #565c8b;
-  --faint: #8a8fb6;
-  --pen: #e5284e;
-  --pen-deep: #c3153a;
-  --pen-soft: #ffe9ee;
-  --marker: #ffd43b;
-  --marker-soft: #fff3c2;
-  --marker-ink: #6f4c00;
-  --tick: #07855c;
-  --tick-soft: #daf5ea;
-  --blue: #3b55f6;
-  --blue-soft: #e8ebff;
-  --rail: #171c4f;
-  --rail-soft: #272d66;
-  --rail-text: #c6caf0;
-  --s1: #3b55f6;
-  --s2: #e36b0a;
-  --s3: #0a9a86;
-  --grid: #e9ebf7;
+  --soft: #f3f4fa;
+  --line: #e1e4f2;
+  --text: #10133a;
+  --muted: #555a86;
+  --faint: #8d92b8;
+  --pen: #ef233c;
+  --pen-deep: #c8102e;
+  --pen-soft: #ffe8eb;
+  --marker: #ffe14a;
+  --marker-soft: #fff4b8;
+  --marker-ink: #6b4a00;
+  --tick: #0b8c5f;
+  --tick-soft: #dcf5ea;
+  --blue: #2534c9;
+  --blue-soft: #e6e9ff;
+  --s1: #3b4cf0;
+  --s2: #f08c1a;
+  --s3: #11a38f;
+  --grid: #e9ebf6;
 }
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --desk: #0e1130;
-  --sheet: #171b42;
-  --soft: #1d2250;
-  --line: #2c3268;
-  --text: #eceefc;
-  --muted: #adb2dd;
-  --faint: #8188bb;
-  --pen: #f0355a;
-  --pen-deep: #ff5c7c;
-  --pen-soft: #3d1a3c;
-  --marker: #ffd43b;
-  --marker-soft: #3a3020;
-  --marker-ink: #ffdf70;
+  --field: #090c33;
+  --field-deep: #05071f;
+  --on: #ffffff;
+  --on-muted: #b3b9f0;
+  --on-faint: #6f76c0;
+  --desk: #0f1240;
+  --sheet: #141852;
+  --soft: #1a1f5e;
+  --line: #2a3070;
+  --text: #eef0ff;
+  --muted: #aeb3e0;
+  --faint: #7d84bd;
+  --pen: #ff3b55;
+  --pen-deep: #ff6b80;
+  --pen-soft: #3a1735;
+  --marker: #ffe14a;
+  --marker-soft: #3a3218;
+  --marker-ink: #ffe27a;
   --tick: #3fd39b;
-  --tick-soft: #123b3c;
-  --blue: #8b9bff;
-  --blue-soft: #262c66;
-  --rail: #090c24;
-  --rail-soft: #1b2050;
-  --rail-text: #b9bee8;
-  --s1: #6f7ff5;
-  --s2: #d9731f;
-  --s3: #12a590;
-  --grid: #262b5c;
+  --tick-soft: #113a35;
+  --blue: #9aa6ff;
+  --blue-soft: #232a6e;
+  --s1: #7383ff;
+  --s2: #f09a3a;
+  --s3: #2cc4ad;
+  --grid: #262b6a;
 }
 
 @theme inline {
-  --font-sans: "Figtree Variable", system-ui, "Segoe UI", sans-serif;
-  --font-display: "Bricolage Grotesque Variable", "Figtree Variable", system-ui, sans-serif;
+  --font-sans: "Instrument Sans Variable", system-ui, "Segoe UI", sans-serif;
+  --font-display: "Big Shoulders Display Variable", "Instrument Sans Variable", system-ui, sans-serif;
+  --font-logo: "Bricolage Grotesque Variable", system-ui, sans-serif;
   --font-pen: "Caveat", "Segoe Print", cursive;
+  --color-field: var(--field);
+  --color-field-deep: var(--field-deep);
+  --color-on: var(--on);
+  --color-on-muted: var(--on-muted);
+  --color-on-faint: var(--on-faint);
   --color-desk: var(--desk);
   --color-sheet: var(--sheet);
   --color-soft: var(--soft);
@@ -83,41 +97,68 @@
   --color-tick-soft: var(--tick-soft);
   --color-blue: var(--blue);
   --color-blue-soft: var(--blue-soft);
-  --color-rail: var(--rail);
-  --color-rail-soft: var(--rail-soft);
-  --color-rail-text: var(--rail-text);
 }
 
 body {
-  background: var(--desk);
+  /* the desk: ballpoint blue, with the faint rule lines of paper showing through */
+  background:
+    repeating-linear-gradient(to bottom, transparent 0 39px, rgb(255 255 255 / 0.045) 39px 40px),
+    radial-gradient(120% 80% at 80% -10%, color-mix(in oklab, var(--field) 70%, #5a6bff) 0%, transparent 60%),
+    var(--field);
+  background-attachment: fixed;
   color: var(--text);
   @apply font-sans text-[15px] leading-relaxed antialiased;
 }
-h1, h2, h3 { @apply font-display; letter-spacing: -0.015em; }
+h1, h2, h3 { @apply font-display; letter-spacing: 0.005em; }
+h1 { font-weight: 800; }
+h2, h3 { font-weight: 750; }
 .tnum { font-variant-numeric: tabular-nums; }
-:focus-visible { outline: 2.5px solid var(--blue); outline-offset: 2px; }
+:focus-visible { outline: 2.5px solid var(--marker); outline-offset: 2px; }
+::selection { background: var(--marker); color: #10133a; }
 
 @layer components {
-  .field { @apply w-full rounded-xl border border-line bg-sheet px-3 py-2 text-sm text-text outline-none transition placeholder:text-faint focus:border-blue focus:ring-3 focus:ring-blue-soft disabled:opacity-60; }
+  /* inputs are the answer lines of a form */
+  .field { @apply w-full rounded-none border-0 border-b-2 border-line bg-transparent px-1 py-2 text-sm text-text outline-none transition-colors placeholder:text-faint focus:border-blue disabled:opacity-60; }
+  textarea.field { @apply rounded-md border-2 px-2; }
+  select.field { @apply rounded-md border-2 px-2 py-1.5; }
   .label { @apply mb-1 block text-[13px] font-semibold text-muted; }
   .th { @apply px-3 py-2 text-left text-[13px] font-semibold whitespace-nowrap text-muted; }
   .td { @apply border-t border-line px-3 py-2.5 align-top text-sm; }
-  .panel { @apply rounded-2xl border border-line bg-sheet; }
+  .panel { @apply rounded-lg border border-line bg-sheet; }
   /* a real sheet of paper: square corners, stays white in dark mode */
-  .paper { border-radius: 4px; background: #fff; color: #171c4f; box-shadow: 0 1px 2px rgb(23 28 79 / 0.12), 0 14px 30px -18px rgb(23 28 79 / 0.45); }
+  .paper { border-radius: 3px; background: #fff; color: #10133a; box-shadow: 0 1px 2px rgb(16 19 58 / 0.14), 0 16px 30px -18px rgb(16 19 58 / 0.5); }
+  /* the big sheet every page is written on, with answer sheet corner marks */
+  .sheet { @apply relative rounded-md bg-sheet px-5 py-7 sm:px-8 lg:px-11 lg:py-10; box-shadow: 0 2px 0 rgb(0 0 0 / 0.08), 0 40px 90px -40px rgb(3 6 40 / 0.85); }
+  .corner { @apply pointer-events-none absolute size-2.5 bg-text; }
+  /* the desk itself, used for live panels inside a sheet */
+  .field-panel { @apply rounded-lg text-on; background: radial-gradient(120% 120% at 0% 0%, color-mix(in oklab, var(--field) 85%, #6b7bff) 0%, var(--field) 55%, var(--field-deep) 100%); }
+  .outline-num { color: transparent; -webkit-text-stroke: 1.5px var(--on-faint); }
 }
 
 /* the red pen writes: any path with pathLength="1" and class "ink" draws itself once */
-.ink { stroke-dasharray: 1; stroke-dashoffset: 1; animation: write 0.55s ease-out forwards; }
+.ink { stroke-dasharray: 1 2; stroke-dashoffset: 1; animation: write 0.6s cubic-bezier(.6,.05,.3,1) forwards; }
 @keyframes write { to { stroke-dashoffset: 0; } }
-.pop { animation: pop 0.3s ease-out both; }
-@keyframes pop { from { opacity: 0; transform: scale(1.25); } to { opacity: 1; transform: scale(1); } }
+.ink-slow { animation-duration: 1.1s; }
+.pop { animation: pop 0.32s ease-out both; }
+@keyframes pop { from { opacity: 0; transform: scale(1.3) rotate(-8deg); } to { opacity: 1; transform: scale(1) rotate(0); } }
 .reading { animation: reading 1.1s ease-in-out infinite; }
 @keyframes reading { 0%, 100% { top: 4%; } 50% { top: 92%; } }
 .blink { animation: blink 1s ease-in-out infinite; }
 @keyframes blink { 50% { opacity: 0.35; } }
+/* a new page is a new sheet laid on the desk */
+.lay { animation: lay 0.45s cubic-bezier(.2,.7,.2,1) both; }
+@keyframes lay { from { opacity: 0; transform: translateY(18px) rotate(0.4deg); } to { opacity: 1; transform: none; } }
+.rise { animation: rise 0.6s cubic-bezier(.2,.7,.2,1) both; }
+@keyframes rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+
+/* an engine card comes alive under the mouse: its workers take turns */
+.engine:hover svg circle, .engine:hover svg rect { animation: hop 0.9s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.engine:hover svg :nth-child(3n+1) { animation-delay: 0.15s; }
+.engine:hover svg :nth-child(3n+2) { animation-delay: 0.3s; }
+@keyframes hop { 0%, 100% { transform: scale(1); } 40% { transform: scale(1.35); } }
 
 @media (prefers-reduced-motion: reduce) {
+  .engine svg * { animation: none !important; }
   .ink { animation: none; stroke-dashoffset: 0; }
-  .pop, .reading, .blink, .animate-spin { animation: none !important; }
+  .pop, .reading, .blink, .lay, .rise, .animate-spin { animation: none !important; }
 }

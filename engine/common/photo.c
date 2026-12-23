@@ -18,7 +18,10 @@
 #include "ai.h"
 #include "rp_io.h"
 
-enum { max_side = 1600 };
+/* longest side of a photo sent to the model. the laptop model reads a smaller
+   picture (about 35% fewer image tokens, so it answers faster on a cpu);
+   google gets the full size. */
+enum { max_side = 1600, max_side_laptop = 1280 };
 
 /* ------------------------------------------------------------ small tools */
 
@@ -273,8 +276,9 @@ int rp_process_photo(const rp_job *job, const rp_sheet_task *s, rp_result *r) {
     memset(r, 0, sizeof *r);
     char *images[rp_max_pages] = {0};
     int n = s->npages, bad = !n;
+    int side = strcmp(job->ai.provider, "gemini") ? max_side_laptop : max_side;
     for (int p = 0; p < n && !bad; p++) {
-        images[p] = rp_jpeg_base64(s->pages[p], max_side, &r->geo[p].w, &r->geo[p].h);
+        images[p] = rp_jpeg_base64(s->pages[p], side, &r->geo[p].w, &r->geo[p].h);
         if (!images[p]) {
             snprintf(r->error, sizeof r->error, "could not load photo %d", p + 1);
             bad = 1;

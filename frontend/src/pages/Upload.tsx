@@ -11,7 +11,7 @@ export default function Upload() {
   const { quiz, loading, reload } = useQuizzes();
   const sheets = useLoad<Sheet[]>(quiz ? `/quizzes/${quiz.id}/sheets` : null);
   const ai = useLoad<AiSettings>(quiz?.kind === "photo" ? "/ai" : null);
-  const { go } = useShared();
+  const { go, setQuizId } = useShared();
   const [busy, setBusy] = useState(false);
   const [over, setOver] = useState(false);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
@@ -55,7 +55,7 @@ export default function Upload() {
       const provider = ai.data?.provider ?? "ollama";
       const workers = photo ? (provider === "gemini" ? 3 : 1) : d.workers;
       await api("/jobs", { method: "POST", json: {
-        quiz_id: quiz!.id, mode: photo && d.mode === "cuda" ? "pthreads" : d.mode, strictness: quiz!.strictness,
+        quiz_id: quiz!.id, mode: d.mode, strictness: quiz!.strictness,
         workers, threads: photo ? workers : d.threads, checkpoint_every: d.checkpoint_every, ...(photo ? { provider } : {}),
       } });
       go("processing");
@@ -67,7 +67,7 @@ export default function Upload() {
   }
 
   if (loading) return <Loading />;
-  if (!quiz) return <><PageTitle title="Students' Papers" /><Card><Empty icon={FileImage} title="No quiz yet"><Button variant="primary" className="mt-2" onClick={() => go("quizzes")}>New quiz</Button></Empty></Card></>;
+  if (!quiz) return <><PageTitle title="Students' Papers" /><Card><Empty icon={FileImage} title="No quiz yet"><Button variant="primary" className="mt-2" onClick={() => { setQuizId(0); go("quizzes"); }}>New quiz</Button></Empty></Card></>;
   const list = sheets.data ?? [];
   const photo = quiz.kind === "photo";
   const waiting = list.filter((s) => s.status !== "checked").length;
@@ -147,7 +147,7 @@ export default function Upload() {
         <div role="dialog" aria-label={preview.filename} className="fixed inset-0 z-30 overflow-auto bg-[#0b0e2b]/70 p-4 backdrop-blur-sm" onClick={() => setPreview(null)}>
           <div className="mx-auto max-w-2xl" onClick={(e) => e.stopPropagation()}>
             <div className="mb-2 flex items-center justify-between gap-2 text-sm font-semibold text-white">{preview.filename}
-              <button type="button" className="rounded-xl bg-white/15 p-2 hover:bg-white/25" aria-label="Close" onClick={() => setPreview(null)}><X className="size-4" /></button>
+              <button type="button" className="rounded-md bg-white/15 p-2 hover:bg-white/25" aria-label="Close" onClick={() => setPreview(null)}><X className="size-4" /></button>
             </div>
             {Array.from({ length: preview.pages }, (_, i) => <img key={i} src={`/api/sheets/${preview.id}/page/${i + 1}.png`} alt={`Page ${i + 1}`} className="paper mb-3 w-full" />)}
           </div>

@@ -48,7 +48,7 @@ Vercel is not suitable: its servers do not keep files, and RedPen saves its data
 2. Choose **Upload the quiz** (a photo or PDF; the AI writes out the questions and answers) or **Type them**. Check every answer, because the AI can be wrong.
 3. Choose **Strict**, **Normal** or **Lenient**, then **Save and continue**.
 4. **Students' Papers**: drop all the papers at once, then press **Mark all**. If one student has several pages, tick **Next files are pages of one student** before picking them.
-5. Marking runs by itself. Then open **Results**: compare what the AI read with the paper, fix any mark, finalize and export.
+5. Marking runs by itself. Then open **Results**: compare what the AI read with the paper, type or step any mark, finalize and export. After **Finalize**, **Next quiz** starts the next quiz with all steps reset.
 
 The AI used is the default in **Settings** (Laptop AI or Google AI). The **Marking** page lets you pick another engine, workers and threads.
 
@@ -182,7 +182,7 @@ The photo tests use `tests/mock_model.py`, which imitates Ollama and Gemini with
 
 - **Photo marking was tested only with a stand in model. It was not tried with a real model or real handwriting.** Test it with a few papers you have marked yourself before you trust it, and also check some answers it marked correct.
 - A model can misread handwriting or judge a written answer wrongly. The teacher has the final say.
-- The CUDA engine and the Performance Lab experiments on papers are for answer sheet quizzes, not photo quizzes.
+- The CUDA engine and the Performance Lab experiments on papers are for answer sheet quizzes, not photo quizzes. CUDA is not offered on the Marking page; run it on an NVIDIA GPU (for example Google Colab) as shown in `docs/GPU_AND_MULTI_MACHINE.md`.
 - **CUDA was compiled with nvcc and its kernel logic was checked on the CPU, but it was never run on a real GPU.** See `docs/GPU_AND_MULTI_MACHINE.md`.
 - The sample sheets are computer generated. Real handwriting will be read much worse by Tesseract and more answers will go to review.
 - On answer sheet quizzes, short answer scoring compares words, not meaning. Grouping similar answers compares words in both kinds of quiz.

@@ -14,18 +14,36 @@ make cuda
 ./engine/bin/cuda_bench 2480 3508 10
 ```
 
-Restart the app. The CUDA card becomes available and the CUDA tab in Performance Lab can run.
+Restart the app. The CUDA tab in Performance Lab can then run. CUDA is not offered on the Marking page, because most laptops (ours included) have integrated GPUs that cannot run CUDA.
 
-## CUDA on Google Colab (benchmark only)
+## CUDA on Google Colab (free NVIDIA GPU)
 
-Choose a GPU runtime, upload the project zip, then:
+Runtime, Change runtime type, T4 GPU. Upload `redpen-final.zip` in the Files panel, then run these cells:
 
-```bash
-!unzip -q redpen-v2.zip
-!cd redpen-v2 && make engine/bin/cuda_bench && ./engine/bin/cuda_bench 2480 3508 10
+```
+!nvidia-smi
 ```
 
-This runs the kernel benchmark. The full `rp_cuda` checker also needs `libtesseract-dev libleptonica-dev libcurl4-openssl-dev libcjson-dev libjpeg-dev` (`apt-get install`), then `make cuda`.
+```
+!unzip -q -o redpen-final.zip
+%cd redpen
+!apt-get -qq update > /dev/null; apt-get -qq install -y tesseract-ocr libtesseract-dev libleptonica-dev libcurl4-openssl-dev libcjson-dev libjpeg-dev openmpi-bin libopenmpi-dev > /dev/null
+!pip -q install -r requirements.txt
+!make -s all cuda && ./engine/bin/rp_cuda --probe
+```
+
+```
+!./engine/bin/cuda_bench 2480 3508 10
+```
+
+```
+!make -s job
+!./engine/bin/rp_sequential --manifest data/cli/job.txt | tail -1
+!./engine/bin/rp_cuda --manifest data/cli/job.txt --variant naive | tail -1
+!./engine/bin/rp_cuda --manifest data/cli/job.txt --variant tiled | tail -1
+```
+
+In the last lines, `pre_ms` is the image cleaning time (the part on the GPU) and `wall_ms` the total.
 
 ## Without a GPU
 

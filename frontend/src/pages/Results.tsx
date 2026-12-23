@@ -1,10 +1,10 @@
-import { Check, ChevronLeft, ChevronRight, ClipboardCheck, Download, Lock, Minus, Plus, Unlock, Users, X } from "lucide-react";
+import { ArrowRight, Check, ChevronLeft, ChevronRight, ClipboardCheck, Download, Lock, Minus, Plus, Unlock, Users, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api, type Answer, type Group, type MarkedPage, type Report, type StudentResult } from "../api";
 import { Bars } from "../charts";
 import { useLive, useQuizzes, useShared } from "../live";
 import { Glyph, ScoreMark } from "../pen";
-import { Badge, Button, buttonClass, Card, Empty, Loading, Notice, PageTitle, Tabs, useLoad } from "../ui";
+import { Badge, Button, buttonClass, Card, Empty, Loading, NextStep, Notice, PageTitle, Tabs, useLoad } from "../ui";
 
 type Act = (path: string, json?: unknown, method?: string) => Promise<void>;
 
@@ -61,7 +61,7 @@ function MarkInput({ a, locked, act, compact }: { a: Answer; locked: boolean; ac
       onBlur={typed} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); if (e.key === "Escape") { setText(String(a.marks)); e.currentTarget.blur(); } }} />
   );
   return (
-    <div className="inline-flex items-center rounded-xl border border-line bg-sheet">
+    <div className="inline-flex items-center rounded-md border border-line bg-sheet">
       <button type="button" className="p-2 text-muted disabled:opacity-30" aria-label={`Less marks for question ${a.number}`} disabled={locked || a.marks <= 0} onClick={() => save(a.marks - 0.5)}><Minus className="size-4" /></button>
       <input aria-label={`Marks for question ${a.number}`} type="number" min={0} max={a.max_marks} step={0.5} value={text} disabled={locked}
         className={`${box} w-14 py-1`} onChange={(e) => setText(e.target.value)} onBlur={typed} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
@@ -74,14 +74,14 @@ function MarkInput({ a, locked, act, compact }: { a: Answer; locked: boolean; ac
 function AnswerCard({ a, photo, locked, act }: { a: Answer; photo: boolean; locked: boolean; act: Act }) {
   const full = a.marks >= a.max_marks;
   return (
-    <li className={`rounded-2xl border-2 bg-sheet p-4 ${a.pending ? "border-marker" : "border-line"}`}>
+    <li className={`rounded-lg border-2 bg-sheet p-4 ${a.pending ? "border-marker" : "border-line"}`}>
       <div className="flex flex-wrap items-center gap-2">
         <span className={`font-pen flex size-9 items-center justify-center rounded-full text-xl font-bold ${full ? "bg-tick-soft text-tick" : a.marks <= 0 ? "bg-pen-soft text-pen-deep" : "bg-marker-soft text-marker-ink"}`}>{a.number}</span>
         <span className="min-w-0 flex-1 text-sm font-semibold">{a.question}</span>
       </div>
       <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
-        <div className="rounded-xl bg-soft p-3"><dt className="text-xs font-semibold text-muted">Student</dt><dd className="mt-0.5 break-words">{a.text || <span className="text-faint">blank</span>}</dd></div>
-        <div className="rounded-xl bg-tick-soft p-3"><dt className="text-xs font-semibold text-tick">Correct</dt><dd className="mt-0.5 break-words">{a.model_answer}</dd></div>
+        <div className="rounded-md bg-soft p-3"><dt className="text-xs font-semibold text-muted">Student</dt><dd className="mt-0.5 break-words">{a.text || <span className="text-faint">blank</span>}</dd></div>
+        <div className="rounded-md bg-tick-soft p-3"><dt className="text-xs font-semibold text-tick">Correct</dt><dd className="mt-0.5 break-words">{a.model_answer}</dd></div>
       </dl>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         {a.pending && <Badge tone="amber">please check</Badge>}
@@ -109,7 +109,7 @@ function Detail({ quizId, s, photo, locked, act, close, step }: { quizId: number
   }, [close]);
   return (
     <div role="dialog" aria-label={`Answer sheet of ${s.name || s.filename}`} className="fixed inset-0 z-30 overflow-auto bg-[#0b0e2b]/70 p-3 backdrop-blur-sm" onClick={close}>
-      <div className="mx-auto max-w-6xl rounded-3xl bg-desk p-4 lg:p-5" onClick={(e) => e.stopPropagation()}>
+      <div className="mx-auto max-w-6xl rounded-lg bg-desk p-4 lg:p-5" onClick={(e) => e.stopPropagation()}>
         <div className="mb-4 flex flex-wrap items-center gap-2">
           <Button icon={ChevronLeft} aria-label="Previous student" onClick={() => step(-1)} />
           <Button icon={ChevronRight} aria-label="Next student" onClick={() => step(1)} />
@@ -144,7 +144,7 @@ function GroupCard({ g, locked, act }: { g: Group; locked: boolean; act: Act }) 
         {g.incorrect && <Badge tone="red">{g.size > 1 ? "same wrong answer" : "low marks"}</Badge>}
         <button type="button" className="ml-auto text-sm font-semibold text-blue hover:underline" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Hide" : "Show"} answers</button>
       </div>
-      <p className="mt-2 rounded-xl bg-soft p-3 text-sm">{g.label}</p>
+      <p className="mt-2 rounded-md bg-soft p-3 text-sm">{g.label}</p>
       {open && (
         <ul className="mt-2 divide-y divide-line px-1 text-sm">
           {g.members.map((m) => (
@@ -167,7 +167,7 @@ export default function Results() {
   const [open, setOpen] = useState<number | null>(null);
   const [onlyReview, setOnlyReview] = useState(false);
   const [error, setError] = useState("");
-  const { go } = useShared();
+  const { go, setQuizId } = useShared();
   useLive((e) => e.type === "job" && e.job.status !== "running" && void report.reload());
 
   const act: Act = async (path, json, method = "PUT") => {
@@ -181,7 +181,7 @@ export default function Results() {
   };
 
   if (loading) return <Loading />;
-  if (!quiz) return <><PageTitle title="Results" /><Card><Empty icon={ClipboardCheck} title="No quiz yet" /></Card></>;
+  if (!quiz) return <><PageTitle title="Results" /><Card><Empty icon={ClipboardCheck} title="No quiz picked"><Button variant="primary" className="mt-2" onClick={() => go("quizzes")}>Quiz & Answers</Button></Empty></Card></>;
   const data = report.data;
   const students = data?.students ?? [];
   const checked = students.filter((s) => s.ok);
@@ -216,7 +216,7 @@ export default function Results() {
             {[["Marked", `${checked.length}/${students.length}`], ["Average", `${average.toFixed(1)} / ${data.max_total}`], ["Top score", `${best} / ${data.max_total}`], ["To check", `${pending}`]].map(([k, v], i) => (
               <div key={k} className={`px-5 py-4 ${i === 3 && pending ? "rounded-r-2xl bg-marker-soft" : ""}`}>
                 <dt className="text-[13px] font-semibold text-muted">{k}</dt>
-                <dd className="font-display text-2xl font-bold">{v}</dd>
+                <dd className="font-display text-4xl leading-none font-black">{v}</dd>
               </div>
             ))}
           </dl>
@@ -257,6 +257,20 @@ export default function Results() {
               })} />
           )}
         </>
+      )}
+      {students.length > 0 && (
+        <NextStep text={locked ? <strong>Finalized. The marks are saved.</strong> : <strong>{pending ? `${pending} answer${pending > 1 ? "s" : ""} to check` : "All answers checked"}</strong>}>
+          {locked ? (
+            <>
+              <a href={`/api/quizzes/${quiz.id}/export.xlsx`} className={buttonClass()}><Download className="size-4" /> Excel</a>
+              <Button variant="primary" icon={ArrowRight} onClick={() => { setQuizId(0); go("quizzes"); }}>Next quiz</Button>
+            </>
+          ) : pending ? (
+            <Button onClick={() => { setTab("students"); setOnlyReview(true); scrollTo({ top: 0, behavior: "smooth" }); }}>Show them</Button>
+          ) : (
+            <Button variant="primary" icon={Lock} onClick={() => act(`/quizzes/${quiz.id}/finalize?final=true`, undefined, "POST")}>Finalize</Button>
+          )}
+        </NextStep>
       )}
       {open != null && data && students.some((s) => s.sheet_id === open) && (
         <Detail key={open} quizId={quiz.id} photo={quiz.kind === "photo"} s={students.find((s) => s.sheet_id === open)!} locked={locked} act={act} close={() => setOpen(null)} step={step} />
