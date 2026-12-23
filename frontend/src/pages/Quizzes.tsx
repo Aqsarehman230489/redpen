@@ -213,7 +213,7 @@ export default function Quizzes() {
         <div className="mb-4 flex gap-2 overflow-x-auto pb-1">
           {data.map((q) => (
             <button key={q.id} type="button" onClick={() => open(q)} aria-pressed={draft?.id === q.id}
-              className={`panel min-w-44 px-4 py-2.5 text-left ${draft?.id === q.id ? "!border-pen ring-3 ring-pen-soft" : "hover:border-faint"}`}>
+              className={`panel tilt min-w-44 px-4 py-2.5 text-left ${draft?.id === q.id ? "!border-pen ring-3 ring-pen-soft" : ""}`}>
               <span className="block max-w-56 truncate text-sm font-bold">{q.title}</span>
               <span className="block text-xs text-muted">{q.questions.length} questions, {q.sheets} papers</span>
             </button>

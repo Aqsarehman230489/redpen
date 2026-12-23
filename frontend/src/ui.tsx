@@ -26,7 +26,7 @@ export function PageTitle({ title, sub, children }: { title: string; sub?: strin
   return (
     <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
       <div className="max-w-3xl">
-        <h1 className="text-[44px] leading-[0.92] sm:text-[60px]">{title}</h1>
+        <h1 className="grad-text pb-1 text-[44px] leading-[0.92] sm:text-[60px]">{title}</h1>
         <svg viewBox="0 0 220 14" className="mt-1.5 h-3 w-44" aria-hidden>
           <path key={title} d="M3 9 C 50 2, 110 3, 150 7 S 205 11, 216 4" pathLength="1" className="ink ink-slow" fill="none" stroke="var(--pen)" strokeWidth="3.5" strokeLinecap="round" />
         </svg>
@@ -53,13 +53,13 @@ export function Card({ title, action, children, className = "" }:
 }
 
 const variants = {
-  primary: "bg-pen text-white shadow-[0_3px_0_0_var(--pen-deep)] hover:brightness-110 active:translate-y-[2px] active:shadow-none",
-  secondary: "border-2 border-text/75 bg-sheet text-text hover:bg-soft",
+  primary: "magnet shine bg-pen text-white shadow-[0_10px_24px_-10px_var(--pen)] hover:shadow-[0_14px_30px_-10px_var(--pen)] active:scale-[0.97]",
+  secondary: "border border-[var(--glass-edge)] bg-[var(--glass)] text-text backdrop-blur hover:bg-sheet",
   danger: "border-2 border-line bg-sheet text-pen-deep hover:border-pen hover:bg-pen-soft",
   ghost: "text-muted hover:bg-soft hover:text-text",
 };
 export const buttonClass = (variant: keyof typeof variants = "secondary", size: "md" | "lg" = "md") =>
-  `inline-flex items-center justify-center gap-2 rounded-md font-semibold transition disabled:pointer-events-none disabled:opacity-45 ${size === "lg" ? "px-6 py-3 text-base" : "px-3.5 py-2 text-sm"} ${variants[variant]}`;
+  `inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition disabled:pointer-events-none disabled:opacity-45 ${size === "lg" ? "px-6 py-3 text-base" : "px-3.5 py-2 text-sm"} ${variants[variant]}`;
 
 export function Button({ variant = "secondary", size = "md", icon: Icon, busy, children, className = "", ...rest }:
   ButtonHTMLAttributes<HTMLButtonElement> & { variant?: keyof typeof variants; size?: "md" | "lg"; icon?: LucideIcon; busy?: boolean }) {
@@ -133,7 +133,7 @@ export function Empty({ icon: Icon, title, children }: { icon: LucideIcon; title
 
 export function Stat({ label, value, hint, icon: Icon }: { label: string; value: ReactNode; hint?: string; icon?: LucideIcon }) {
   return (
-    <div className="panel p-4">
+    <div className="panel tilt p-4">
       <div className="flex items-center justify-between text-[13px] font-semibold text-muted">
         {label} {Icon && <Icon className="size-4" />}
       </div>

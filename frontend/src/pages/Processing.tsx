@@ -214,7 +214,7 @@ export default function Processing() {
             const ok = info.modes[m].available, on = mode === m;
             return (
               <button key={m} type="button" role="radio" aria-checked={on} disabled={!ok || active} onClick={() => set({ mode: m, demo: "none" })} title={info.modes[m].reason}
-                className={`group relative flex flex-col items-start gap-2 rounded-lg border-2 p-3.5 text-left transition disabled:cursor-not-allowed ${on ? "border-text bg-soft" : "border-line hover:border-text/50"} ${ok ? "" : "opacity-50"}`}>
+                className={`engine tilt group relative flex flex-col items-start gap-2 rounded-xl border-2 p-3.5 text-left transition disabled:cursor-not-allowed ${on ? "border-text bg-sheet" : "border-line bg-sheet/60 hover:border-text/50"} ${ok ? "" : "opacity-50"}`}>
                 <span className={`absolute top-3 right-3 flex size-[18px] items-center justify-center rounded-full border-2 ${on ? "border-text bg-text" : "border-faint"}`} aria-hidden />
                 <EngineArt mode={m} />
                 <span className="font-display text-xl leading-tight font-extrabold">{modeName[m]}</span>

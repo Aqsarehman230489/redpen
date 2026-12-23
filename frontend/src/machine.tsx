@@ -91,7 +91,7 @@ export function MarkingMachine() {
       const laneH = Math.min(70, room / workers);
       const laneTop = top + (room - laneH * workers) / 2;
       const stackTop = top + room / 2 - 70;
-      ctx.font = font(11); ctx.fillStyle = "rgba(196,202,255,.85)";
+      ctx.font = font(11); ctx.fillStyle = "rgba(205,207,220,.85)";
       ctx.fillText("Pile", pileX, 18); ctx.fillText("Workers take the next paper", laneX0, 18); ctx.fillText("Marked", doneX - 6, 18);
 
       /* the pile on the left */
