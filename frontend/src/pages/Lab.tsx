@@ -5,6 +5,41 @@ import { Bars, Lines } from "../charts";
 import { useLive, useQuizzes } from "../live";
 import { Button, Card, Field, Loading, Notice, PageTitle, Progress, Stepper, Tabs, useLoad } from "../ui";
 
+interface Colab {
+  device: string; compute: string; measured: string; where: string;
+  blur: { width: number; height: number; repeats: number; rows: { kernel: string; block: number; kernel_ms: number; h2d_ms: number; d2h_ms: number; correct: boolean }[] };
+  marking: { sheets: number; rows: { engine: string; pre_ms: number; wall_ms: number }[] };
+}
+
+/** CUDA results measured on a Google Colab T4, shown where this machine has no NVIDIA GPU. */
+function ColabResults({ c }: { c: Colab }) {
+  const base = c.marking.rows[0]?.pre_ms ?? 1;
+  const blocks = [...new Set(c.blur.rows.map((r) => r.block))];
+  return (
+    <>
+      <Notice kind="ok">Measured on {c.where}, {c.device} (compute {c.compute}), {new Date(c.measured).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })}. Every GPU result matched the CPU result.</Notice>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Bars title="3x3 blur kernel time by block size" note={`one A4 page, ${c.blur.width} x ${c.blur.height}`} x="block" unit=" ms"
+          series={[{ key: "naive", name: "naive" }, { key: "tiled", name: "tiled, shared memory" }]}
+          data={blocks.map((b) => ({
+            block: String(b),
+            naive: c.blur.rows.find((r) => r.block === b && r.kernel === "naive")?.kernel_ms ?? null,
+            tiled: c.blur.rows.find((r) => r.block === b && r.kernel !== "naive")?.kernel_ms ?? null,
+          }))} />
+        <Card title={`Marking the ${c.marking.sheets} sample sheets`}>
+          <table className="tnum w-full">
+            <thead><tr><th className="th">Engine</th><th className="th">Image cleaning ms</th><th className="th">Total ms</th><th className="th">Cleaning speedup</th></tr></thead>
+            <tbody>{c.marking.rows.map((r) => (
+              <tr key={r.engine}><td className="td">{r.engine}</td><td className="td">{r.pre_ms.toFixed(1)}</td><td className="td">{r.wall_ms.toFixed(1)}</td><td className="td">{(base / r.pre_ms).toFixed(2)}x</td></tr>
+            ))}</tbody>
+          </table>
+          <p className="mt-3 text-sm text-muted">Copying a page to the GPU and back (about 4 ms) takes longer than the blur itself (under 1 ms).</p>
+        </Card>
+      </div>
+    </>
+  );
+}
+
 type Tab = "cpu" | "openmp" | "mpi" | "hybrid" | "cuda" | "scaling" | "laws";
 interface Status { running: boolean; kind?: string; done?: number; total?: number; label?: string; error?: string }
 
@@ -91,6 +126,7 @@ function Laws({ e }: { e?: Experiment }) {
 export default function Lab() {
   const { quiz, loading } = useQuizzes();
   const system = useLoad<SystemInfo>("/system");
+  const colab = useLoad<Colab | null>("/benchmarks/colab");
   const results = useLoad<Record<string, Experiment>>("/benchmarks");
   const status = useLoad<Status>("/benchmarks/status");
   const [tab, setTab] = useState<Tab>("cpu");
@@ -199,9 +235,11 @@ export default function Lab() {
       {tab === "cuda" && (
         <>
           {!info.modes.cuda.available ? (
-            <Card><div className="flex flex-col items-center py-8 text-center"><FlaskConical className="mb-2 size-7 text-faint" />
-              <p className="font-medium">CUDA GPU unavailable on this machine</p>
-              <p className="mt-1 max-w-lg text-sm text-muted">{info.modes.cuda.reason}</p></div></Card>
+            colab.data ? <ColabResults c={colab.data} /> : (
+              <Card><div className="flex flex-col items-center py-8 text-center"><FlaskConical className="mb-2 size-7 text-faint" />
+                <p className="font-medium">CUDA GPU unavailable on this machine</p>
+                <p className="mt-1 max-w-lg text-sm text-muted">{info.modes.cuda.reason}</p></div></Card>
+            )
           ) : (
             <>
               <div className="mb-3 flex gap-2"><RunButton kind="cuda_blocks">Benchmark block sizes</RunButton><RunButton kind="compare">Compare with CPU engines</RunButton></div>

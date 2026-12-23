@@ -1,6 +1,6 @@
 # Running on a GPU and on more than one computer
 
-Neither of these was tested while building the project. Try them before you show them.
+CUDA was run on Google Colab (Tesla T4) on 23 December 2026. MPI on several computers was not tested; try it before you show it.
 
 ## CUDA on your own NVIDIA GPU
 
@@ -14,11 +14,28 @@ make cuda
 ./engine/bin/cuda_bench 2480 3508 10
 ```
 
-Restart the app. The CUDA tab in Performance Lab can then run. CUDA is not offered on the Marking page, because most laptops (ours included) have integrated GPUs that cannot run CUDA.
+Restart the app. The CUDA tab in Performance Lab can then run, and CUDA appears on the Marking page for answer sheet quizzes. On a laptop with only an integrated GPU (ours), CUDA cannot run, and Performance Lab shows the Colab results instead.
 
 ## CUDA on Google Colab (free NVIDIA GPU)
 
-Runtime, Change runtime type, T4 GPU. Upload `redpen-final.zip` in the Files panel, then run these cells:
+Easiest: open `docs/RedPen_CUDA_on_Colab.ipynb` in Colab (File, Upload notebook) and run its 4 cells. It checks the GPU, asks for `redpen-final.zip`, builds, and prints the results tables. The copy in `docs` keeps the output of our run on 23 December 2026.
+
+Results of that run (Tesla T4, compute 7.5):
+
+| 3x3 blur, one A4 page | best block | kernel | copy to GPU | copy back |
+|---|---|---|---|---|
+| naive | 128 | 0.333 ms | 1.85 ms | 2.08 ms |
+| tiled, shared memory | 128 | 0.528 ms | 2.33 ms | 2.08 ms |
+
+| 12 sample sheets | image cleaning | total |
+|---|---|---|
+| Sequential (CPU) | 1508.3 ms | 4143.2 ms |
+| CUDA naive | 1464.4 ms | 5237.3 ms |
+| CUDA tiled | 1168.6 ms | 3772.7 ms |
+
+One run each. Image cleaning also includes loading each page and finding its corner marks on the CPU, and OCR runs on Colab's shared CPU, so the totals move from run to run.
+
+By hand: Runtime, Change runtime type, T4 GPU. Upload `redpen-final.zip` in the Files panel, then run these cells:
 
 ```
 !nvidia-smi
@@ -27,6 +44,7 @@ Runtime, Change runtime type, T4 GPU. Upload `redpen-final.zip` in the Files pan
 ```
 !unzip -q -o redpen-final.zip
 %cd redpen
+import os; os.environ["PATH"] = "/usr/local/cuda/bin:" + os.environ["PATH"]
 !apt-get -qq update > /dev/null; apt-get -qq install -y tesseract-ocr libtesseract-dev libleptonica-dev libcurl4-openssl-dev libcjson-dev libjpeg-dev openmpi-bin libopenmpi-dev > /dev/null
 !pip -q install -r requirements.txt
 !make -s all cuda && ./engine/bin/rp_cuda --probe

@@ -210,7 +210,7 @@ export default function Processing() {
           </div>
         )}
         <div role="radiogroup" aria-label="Engine" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          {(Object.keys(info.modes) as Mode[]).filter((m) => m !== "cuda").map((m) => {
+          {(Object.keys(info.modes) as Mode[]).filter((m) => m !== "cuda" || (info.modes.cuda.available && !photo)).map((m) => {
             const ok = info.modes[m].available, on = mode === m;
             return (
               <button key={m} type="button" role="radio" aria-checked={on} disabled={!ok || active} onClick={() => set({ mode: m, demo: "none" })} title={info.modes[m].reason}
@@ -244,7 +244,7 @@ export default function Processing() {
             {mode === "openmp" && <Segmented label="Split the work by" value={form.level} onChange={(level) => set({ level })} options={[["sheet", "Sheets"], ["row", "Image rows"]]} />}
             {mode === "cuda" && (
               <>
-                <Segmented label="Kernels" value={form.variant} onChange={(variant) => set({ variant })} options={[["tiled", "Optimised"], ["naive", "Naive"]]} />
+                <Segmented label="Kernels" value={form.variant} onChange={(variant) => set({ variant })} options={[["tiled", "Tiled, shared memory"], ["naive", "Naive"]]} />
                 <Segmented label="Block size" value={form.block} onChange={(block) => set({ block })} options={[32, 64, 128, 256, 512].map((b) => [b, String(b)] as [number, string])} />
               </>
             )}

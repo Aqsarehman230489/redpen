@@ -1,3 +1,4 @@
+import json
 import signal
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -93,6 +94,16 @@ def benchmarks(kind: str | None = None, db: Session = Depends(get_db)):
                                         "created_at": run.created_at.isoformat() + "Z", "rows": []}
         entry["rows"].append(dict(label=run.label, params=run.params, metrics=run.metrics))
     return latest
+
+
+@router.get("/benchmarks/colab")
+def colab_results():
+    """CUDA numbers measured on a Google Colab Tesla T4, for machines with no
+    NVIDIA GPU of their own. Made with docs/RedPen_CUDA_on_Colab.ipynb."""
+    try:
+        return json.loads((config.root_dir / "benchmarks" / "colab_t4.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
 
 
 @router.get("/benchmarks/{experiment}.{kind}")

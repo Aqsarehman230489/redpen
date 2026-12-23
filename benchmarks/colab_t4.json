@@ -1,0 +1,30 @@
+{
+ "where": "Google Colab, free GPU runtime",
+ "measured": "2026-12-23",
+ "device": "Tesla T4",
+ "compute": "7.5",
+ "memory_mb": 14912,
+ "notebook": "docs/RedPen_CUDA_on_Colab.ipynb",
+ "blur": {
+  "width": 2480, "height": 3508, "repeats": 10,
+  "rows": [
+   {"kernel": "naive", "block": 32, "kernel_ms": 0.589, "h2d_ms": 1.912, "d2h_ms": 2.039, "correct": true},
+   {"kernel": "naive", "block": 128, "kernel_ms": 0.333, "h2d_ms": 1.854, "d2h_ms": 2.084, "correct": true},
+   {"kernel": "naive", "block": 256, "kernel_ms": 0.365, "h2d_ms": 1.861, "d2h_ms": 2.031, "correct": true},
+   {"kernel": "naive", "block": 512, "kernel_ms": 0.400, "h2d_ms": 1.978, "d2h_ms": 2.060, "correct": true},
+   {"kernel": "tiled_shared", "block": 32, "kernel_ms": 0.929, "h2d_ms": 2.390, "d2h_ms": 2.792, "correct": true},
+   {"kernel": "tiled_shared", "block": 128, "kernel_ms": 0.528, "h2d_ms": 2.329, "d2h_ms": 2.081, "correct": true},
+   {"kernel": "tiled_shared", "block": 256, "kernel_ms": 0.552, "h2d_ms": 1.847, "d2h_ms": 1.998, "correct": true},
+   {"kernel": "tiled_shared", "block": 512, "kernel_ms": 0.648, "h2d_ms": 1.830, "d2h_ms": 1.998, "correct": true}
+  ]
+ },
+ "marking": {
+  "sheets": 12,
+  "note": "one run each; image cleaning includes loading each page and finding its corner marks on the CPU",
+  "rows": [
+   {"engine": "Sequential (CPU)", "pre_ms": 1508.3, "wall_ms": 4143.2},
+   {"engine": "CUDA naive (GPU)", "pre_ms": 1464.4, "wall_ms": 5237.3},
+   {"engine": "CUDA tiled (GPU)", "pre_ms": 1168.6, "wall_ms": 3772.7}
+  ]
+ }
+}

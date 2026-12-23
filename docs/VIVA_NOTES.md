@@ -67,7 +67,22 @@ MPI between processes and OpenMP inside each process. The chunk should be at lea
 - `cudaDeviceSynchronize` makes the CPU wait for the GPU.
 - Only image cleaning runs on the GPU. OCR and marking stay on the CPU.
 
-Say honestly that it has not been run on a GPU yet, unless you have run it by then.
+**We ran it on a Google Colab Tesla T4 (23 December 2026).** Every GPU result matched the CPU result.
+
+- Blur of one A4 page: naive 0.333 ms, tiled 0.528 ms (best block 128 for both). Copying the page to the GPU and back took about 4 ms, more than ten times the blur.
+- Marking 12 sheets: image cleaning 1508 ms on the CPU, 1169 ms with the tiled GPU path (1.29x).
+
+If asked "why is the speedup so small?":
+- Amdahl's law. Only image cleaning is on the GPU; loading the page, finding corner marks and OCR stay on the CPU.
+- Copies cost more than the work. A 3x3 blur does very little maths per pixel, so moving the data over PCIe takes longer than computing it.
+- One page at a time is too little work to fill a GPU with 2560 cores.
+
+If asked "why was tiled (shared memory) slower than naive?":
+- The T4 caches global memory reads in its L1 cache, so the 9 neighbour reads of the naive kernel mostly hit the cache already.
+- The tiled kernel also loads the border pixels of each tile and waits at `__syncthreads`, which costs more than it saves for such a small 3x3 window. Shared memory pays off for bigger windows or more reuse.
+- In the marking run the tiled path came out faster (1.29x against 1.03x), but that was one run each on a shared Colab machine, so that gap is not reliable. The blur benchmark repeats 10 times and is the fair comparison of the two kernels.
+
+To improve it: send many pages in one go, use pinned memory and CUDA streams so copies overlap with kernels, and move corner finding to the GPU too.
 
 ## Fault tolerance (`engine/supervisor/main.c`)
 

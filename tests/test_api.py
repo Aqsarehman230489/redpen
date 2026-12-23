@@ -259,3 +259,11 @@ def test_password_on_a_hosted_copy(client, monkeypatch):
         pass
     client.cookies.clear()
     assert client.get("/api/quizzes").status_code == 401
+
+
+def test_colab_cuda_results(client):
+    """The CUDA numbers measured on Colab are served for machines with no NVIDIA GPU."""
+    colab = client.get("/api/benchmarks/colab").json()
+    assert colab["device"] == "Tesla T4" and len(colab["blur"]["rows"]) == 8
+    assert all(row["correct"] for row in colab["blur"]["rows"])
+    assert [r["engine"] for r in colab["marking"]["rows"]][0] == "Sequential (CPU)"
