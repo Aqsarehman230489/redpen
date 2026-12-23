@@ -48,7 +48,7 @@ export default function Architecture() {
 
   return (
     <>
-      <PageTitle title="System Architecture" sub="The real pipeline. Pick an engine to see how the work is split.">
+      <PageTitle title="System Architecture">
         <Segmented label="Engine" value={mode} onChange={setMode} options={(Object.keys(info.modes) as Mode[]).map((m) => [m, modeName[m]] as [Mode, string])} />
       </PageTitle>
       {!available && <Notice kind="warn">{modeName[mode]} is implemented but cannot run on this machine: {info.modes[mode].reason}.</Notice>}
@@ -80,23 +80,16 @@ export default function Architecture() {
         </Row>
       </Card>
       <Card className="mt-4" title="Photo quizzes use the same engines">
-        <p className="mb-3 text-sm text-muted">The unit of work is still one student, shared out the same way. Only the steps inside it change.</p>
         <Row>
           {[<Box key="1" title="Prepare photos" sub="C: shrink, JPEG" />, <Box key="2" title="Read the writing" sub="vision model: Ollama here, or Gemini" tone="violet" />,
             <Box key="3" title="Mark choices and numbers" sub="our own C rules" />, <Box key="4" title="Judge written answers" sub="the same model, text only" tone="violet" />]}
         </Row>
       </Card>
       <div className="mt-4 grid gap-4 md:grid-cols-2">
-        <Card title="This machine">
+        <Card title="This computer">
           <ul className="space-y-1 text-sm">
             <li>{info.cores} CPU cores</li><li>OCR: {info.tesseract}</li><li>MPI launcher: {info.mpirun || "not found"}</li>
             <li>GPU: {info.gpu.cuda ? info.gpu.device : `unavailable (${info.gpu.reason})`}</li>
-          </ul>
-        </Card>
-        <Card title="Not implemented">
-          <ul className="list-disc space-y-1 pl-4 text-sm text-muted">
-            <li>Meaning based marking on answer sheet quizzes. Their matching is lexical.</li><li>Guaranteed handwriting reading. A model can misread, so the teacher checks.</li><li>Our own trained model. Photo quizzes use a pre trained one.</li>
-            <li>Tested run on several physical computers.</li><li>Recovery of a crashed MPI rank inside the same MPI job.</li><li>Teacher login and user accounts.</li>
           </ul>
         </Card>
       </div>

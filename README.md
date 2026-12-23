@@ -44,15 +44,17 @@ Vercel is not suitable: its servers do not keep files, and RedPen saves its data
 
 ## Mark a photo of a quiz
 
-1. **My Quizzes**, **New**, keep **Photos of their own paper**.
-2. Give the correct answers. Type them, or press **Photo of the quiz** and let the AI draft them. Read every drafted answer, because the AI can be wrong. Save.
-3. **Add photos**. One photo per student. If one student has 2 to 4 pages, choose **All pages of one student** before picking them.
-4. **Processing Center**: choose **Laptop AI** or **Google AI** and press **Start marking**.
-5. **Results & Review**: compare what the AI read with the paper, fix any mark, then finalize and export.
+1. **Quiz & Answers**: press **New quiz** and type a name.
+2. Choose **Upload the quiz** (a photo or PDF; the AI writes out the questions and answers) or **Type them**. Check every answer, because the AI can be wrong.
+3. Choose **Strict**, **Normal** or **Lenient**, then **Save and continue**.
+4. **Students' Papers**: drop all the papers at once, then press **Mark all**. If one student has several pages, tick **Next files are pages of one student** before picking them.
+5. Marking runs by itself. Then open **Results**: compare what the AI read with the paper, fix any mark, finalize and export.
+
+The AI used is the default in **Settings** (Laptop AI or Google AI). The **Marking** page lets you pick another engine, workers and threads.
 
 For good photos: whole page in the picture, paper flat, bright light, phone upright, one student per photo.
 
-In the browser click **Try it with 12 sample sheets** on the Overview page, then **Start marking**.
+In the browser click **Try a sample** on the Overview page, then **Mark**.
 
 With Docker (CPU engines only, the Docker files were not test built):
 
@@ -66,11 +68,11 @@ The dashboard is already built in `frontend/dist`, so Node is only needed if you
 
 This way does not use AI, and it is what the Performance Lab measures.
 
-1. **My Quizzes**: make a quiz, choose **RedPen answer sheet**, add questions and the answer key (tap the correct choice, type it, or import a CSV like `sample_data/answer_key.csv`), pick Strict, Normal or Lenient, save, then download the **answer sheet**.
+1. **Quiz & Answers**: make a quiz, open **More options** and choose **RedPen sheet**, add questions and the answer key (tap the correct choice, type it, or import a CSV like `sample_data/answer_key.csv`), pick Strict, Normal or Lenient, save, then download the **Answer sheet**.
 2. Students write on that template. The system finds answers by their position, so other layouts will not work.
-3. **Upload Answer Sheets**: PDF or images. One file per student, or one class PDF.
-4. **Processing Center**: choose the engine and start. Each sheet on the marking desk shows which worker has it and then its score. **Worker Monitor** shows the timeline.
-5. **Results & Review**: open a student to see the scan with red pen marks on it, check the flagged answers, change any mark, give one mark to similar answers, finalize, export Excel or CSV. Finalize is refused while an answer still needs review.
+3. **Students' Papers**: PDF or images. One file per student, or one class PDF. Press **Mark all**.
+4. **Marking**: or choose the engine yourself and press **Mark**. Each sheet on the marking desk shows which worker has it and then its score. **Worker Monitor** shows the timeline.
+5. **Results**: open a student to see the scan with red pen marks on it, check the flagged answers, change any mark, give one mark to similar answers, finalize, export Excel or CSV. Finalize is refused while an answer still needs review.
 
 ## The engines
 

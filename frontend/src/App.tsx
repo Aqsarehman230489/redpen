@@ -15,10 +15,10 @@ import { stepsDone } from "./steps";
 
 const pages = {
   overview: ["Overview", Home, Overview],
-  quizzes: ["My Quizzes", FileStack, Quizzes],
-  upload: ["Upload Papers", ScanLine, UploadPage],
-  processing: ["Processing Center", Cpu, Processing],
-  results: ["Results & Review", PenLine, Results],
+  quizzes: ["Quiz & Answers", FileStack, Quizzes],
+  upload: ["Students' Papers", ScanLine, UploadPage],
+  processing: ["Marking", Cpu, Processing],
+  results: ["Results", PenLine, Results],
   workers: ["Worker Monitor", Activity, Workers],
   lab: ["Performance Lab", Gauge, Lab],
   architecture: ["System Architecture", Network, Architecture],
@@ -118,11 +118,6 @@ export default function App() {
             <h2 className="mt-4 mb-1 hidden px-3 text-xs font-medium text-[#8088c4] lg:block">Under the hood</h2>
             {hood.map((key) => link(key))}
           </nav>
-          <p className="mt-auto hidden px-6 py-4 text-xs leading-relaxed text-[#8088c4] lg:block">
-            {["localhost", "127.0.0.1"].includes(location.hostname)
-              ? "Runs on this computer. Photos leave it only if you choose Google AI."
-              : "Online copy. Photos are uploaded to this server, and with Google AI they also go to Google."}
-          </p>
           </div>
         </aside>
 

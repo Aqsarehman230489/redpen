@@ -1,21 +1,23 @@
-import { ArrowRight, Camera, FileImage, Sparkles, Trash2, UploadCloud, X } from "lucide-react";
+import { ArrowRight, FileImage, Play, Sparkles, Trash2, UploadCloud, X } from "lucide-react";
 import { useState } from "react";
-import { api, type Sheet } from "../api";
+import { api, type AiSettings, type Sheet } from "../api";
 import { useLive, useQuizzes, useShared } from "../live";
-import { Badge, Button, Card, Empty, Loading, NextStep, Notice, PageTitle, Segmented, statusTone, useLoad } from "../ui";
+import { Badge, Button, Card, Empty, Loading, NextStep, Notice, PageTitle, statusTone, useLoad } from "../ui";
+import { loadDefaults } from "./Settings";
 
 interface Outcome { added: number; skipped_duplicates: string[]; errors: string[] }
 
 export default function Upload() {
   const { quiz, loading, reload } = useQuizzes();
   const sheets = useLoad<Sheet[]>(quiz ? `/quizzes/${quiz.id}/sheets` : null);
+  const ai = useLoad<AiSettings>(quiz?.kind === "photo" ? "/ai" : null);
   const { go } = useShared();
   const [busy, setBusy] = useState(false);
   const [over, setOver] = useState(false);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [error, setError] = useState("");
   const [preview, setPreview] = useState<Sheet | null>(null);
-  const [grouping, setGrouping] = useState<"each" | "together">("each");
+  const [together, setTogether] = useState(false);
   useLive((e) => e.type === "job" && void sheets.reload());
 
   async function act(work: () => Promise<Outcome | void>) {
@@ -37,35 +39,49 @@ export default function Upload() {
     if (!files?.length || !quiz) return;
     const form = new FormData();
     Array.from(files).forEach((f) => form.append("files", f));
-    const together = quiz.kind === "photo" && grouping === "together";
-    void act(() => api<Outcome>(`/quizzes/${quiz.id}/sheets?together=${together}`, { method: "POST", body: form }));
-    setGrouping("each");
+    const group = quiz.kind === "photo" && together;
+    void act(() => api<Outcome>(`/quizzes/${quiz.id}/sheets?together=${group}`, { method: "POST", body: form }));
+    setTogether(false);
   };
   const samples = () => act(() => api<Outcome>(`/quizzes/${quiz!.id}/sample-sheets`, { method: "POST" }));
 
+  /** Start marking every unmarked paper with the default engine, then watch it. */
+  async function markAll() {
+    setBusy(true);
+    setError("");
+    try {
+      const d = loadDefaults();
+      const photo = quiz!.kind === "photo";
+      const provider = ai.data?.provider ?? "ollama";
+      const workers = photo ? (provider === "gemini" ? 3 : 1) : d.workers;
+      await api("/jobs", { method: "POST", json: {
+        quiz_id: quiz!.id, mode: photo && d.mode === "cuda" ? "pthreads" : d.mode, strictness: quiz!.strictness,
+        workers, threads: photo ? workers : d.threads, checkpoint_every: d.checkpoint_every, ...(photo ? { provider } : {}),
+      } });
+      go("processing");
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   if (loading) return <Loading />;
-  if (!quiz) return <><PageTitle title="Upload Answer Sheets" /><Card><Empty icon={FileImage} title="No quiz yet">Make a quiz first in My Quizzes.</Empty></Card></>;
+  if (!quiz) return <><PageTitle title="Students' Papers" /><Card><Empty icon={FileImage} title="No quiz yet"><Button variant="primary" className="mt-2" onClick={() => go("quizzes")}>New quiz</Button></Empty></Card></>;
   const list = sheets.data ?? [];
   const photo = quiz.kind === "photo";
-  const noun = photo ? "papers" : "sheets";
+  const waiting = list.filter((s) => s.status !== "checked").length;
   return (
     <>
-      <PageTitle title={photo ? "Add Photos" : "Upload Answer Sheets"} sub={photo ? `Phone photos of the students' papers for "${quiz.title}".` : `Sheets of "${quiz.title}". Each student has ${quiz.pages_per_sheet || "?"} page(s).`} />
+      <PageTitle title="Students' Papers" sub={quiz.title} />
       {error && <Notice kind="error">{error}</Notice>}
       {sheets.error && <Notice kind="error">{sheets.error}</Notice>}
       {outcome && (
         <Notice kind={outcome.errors.length ? "warn" : "ok"}>
-          Added {outcome.added} {photo ? "paper(s)" : "sheet(s)"}.
-          {outcome.skipped_duplicates.length > 0 && ` Skipped ${outcome.skipped_duplicates.length} already uploaded.`}
+          Added {outcome.added}.
+          {outcome.skipped_duplicates.length > 0 && ` Skipped ${outcome.skipped_duplicates.length} already added.`}
           {outcome.errors.map((e) => <div key={e}>{e}</div>)}
         </Notice>
-      )}
-      {photo && (
-        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-          <Segmented label="The files you pick next are" value={grouping} onChange={setGrouping}
-            options={[["each", "One student each"], ["together", "All pages of one student"]]} />
-          <p className="flex max-w-sm items-start gap-2 text-sm text-muted"><Camera className="mt-0.5 size-4 shrink-0" /> Whole page in the picture, paper flat, bright light, phone upright.</p>
-        </div>
       )}
       <label
         onDragOver={(e) => { e.preventDefault(); setOver(true); }}
@@ -77,23 +93,24 @@ export default function Upload() {
           <span className={`paper absolute inset-0 transition-transform ${over ? "translate-x-5 rotate-12" : "translate-x-2 rotate-6"}`} />
           <span className="paper absolute inset-0 flex items-center justify-center"><UploadCloud className="size-7 text-[#e5284e]" /></span>
         </span>
-        <span className="font-display text-xl font-bold">{busy ? "Uploading and reading pages" : photo ? "Drop the photos here" : "Drop the scanned sheets here"}</span>
-        <span className="max-w-md text-sm text-muted">{photo ? "Or click to choose. JPG, PNG, HEIC or PDF. On a phone this opens your camera or gallery." : "Or click to choose. PDF or photos, one file per student, or one class PDF with the students one after another."}</span>
+        <span className="font-display text-xl font-bold">{busy ? "Uploading" : "Drop all students' papers here"}</span>
+        <span className="text-sm text-muted">Photos or PDF</span>
         <input type="file" multiple accept=".pdf,image/*,.heic,.heif" className="sr-only" disabled={busy} onChange={(e) => { send(e.target.files); e.target.value = ""; }} />
       </label>
-      {!photo && (
-        <p className="mt-3 flex flex-wrap items-center gap-3 text-sm text-muted">
-          Nothing to scan yet?
-          <Button icon={Sparkles} busy={busy} onClick={samples}>Load 12 sample sheets</Button>
-          <span className="text-xs text-faint">They fit the sample quiz only.</span>
-        </p>
-      )}
+      <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
+        {photo && (
+          <label className="flex items-center gap-2 text-muted">
+            <input type="checkbox" className="size-4 accent-[var(--pen)]" checked={together} onChange={(e) => setTogether(e.target.checked)} /> Next files are pages of one student
+          </label>
+        )}
+        {!photo && <Button icon={Sparkles} busy={busy} onClick={samples}>12 sample sheets</Button>}
+      </div>
 
       <div className="mt-6 mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-xl font-bold">{list.length ? `${list.length} ${noun}` : `No ${noun} yet`}</h2>
+        <h2 className="text-xl font-bold">{list.length ? `${list.length} papers` : "No papers yet"}</h2>
         {list.length > 0 && (
           <Button variant="danger" icon={Trash2}
-            onClick={() => confirm(`Delete every uploaded file of this quiz and its results? This cannot be undone.`) && void act(() => api(`/quizzes/${quiz.id}/sheets`, { method: "DELETE" }))}>
+            onClick={() => confirm("Delete all papers of this quiz and their results?") && void act(() => api(`/quizzes/${quiz.id}/sheets`, { method: "DELETE" }))}>
             Delete all
           </Button>
         )}
@@ -119,8 +136,10 @@ export default function Upload() {
       )}
 
       {list.length > 0 && (
-        <NextStep text={<><strong className="text-text">{list.filter((s) => s.status !== "checked").length} {noun} waiting to be marked.</strong></>}>
-          <Button variant="primary" icon={ArrowRight} onClick={() => go("processing")}>Go to marking</Button>
+        <NextStep text={<strong className="text-text">{waiting ? `${waiting} not marked` : "All marked"}</strong>}>
+          {waiting
+            ? <Button variant="primary" size="lg" icon={Play} busy={busy} onClick={() => void markAll()}>Mark all</Button>
+            : <Button variant="primary" icon={ArrowRight} onClick={() => go("results")}>Results</Button>}
         </NextStep>
       )}
 

@@ -1,6 +1,6 @@
 import { Check, Cpu, FileStack, PenLine, Plus, ScanLine, Sparkles } from "lucide-react";
 import { useState } from "react";
-import { api, modeName, ms, when, type Job, type Quiz } from "../api";
+import { api, modeName, ms, type Job, type Quiz } from "../api";
 import { useLive, useShared } from "../live";
 import { Glyph, ScoreMark } from "../pen";
 import { stepsDone } from "../steps";
@@ -51,10 +51,10 @@ function HeroSheet() {
 }
 
 const steps = [
-  ["quizzes", "Give the answers", "Type the key, or let AI draft it from a photo.", FileStack],
-  ["upload", "Add the papers", "Phone photos of any paper, or scanned answer sheets.", ScanLine],
-  ["processing", "Let it mark", "Pick a parallel engine and watch it work.", Cpu],
-  ["results", "Check and export", "Fix anything doubtful, then download Excel.", PenLine],
+  ["quizzes", "Quiz & Answers", FileStack],
+  ["upload", "Students' Papers", ScanLine],
+  ["processing", "Marking", Cpu],
+  ["results", "Results", PenLine],
 ] as const;
 
 export default function Overview() {
@@ -90,20 +90,17 @@ export default function Overview() {
       <section className="grid items-center gap-10 py-4 lg:grid-cols-[1.15fr_1fr] lg:py-8">
         <div>
           <h1 className="max-w-xl text-4xl leading-[1.05] font-extrabold sm:text-5xl">Give it the pile. Get it back marked.</h1>
-          <p className="mt-4 max-w-md text-lg text-muted">
-            RedPen reads phone photos of your students' quizzes or scanned answer sheets, marks them in parallel, and asks you about anything it is not sure of.
-          </p>
           <div className="mt-7 flex flex-wrap gap-3">
-            <Button variant="primary" size="lg" icon={Plus} onClick={() => go("quizzes")}>Make your own quiz</Button>
-            <Button size="lg" icon={Sparkles} busy={busy} onClick={demo}>Try it with 12 sample sheets</Button>
+            <Button variant="primary" size="lg" icon={Plus} onClick={() => go("quizzes")}>New quiz</Button>
+            <Button size="lg" icon={Sparkles} busy={busy} onClick={demo}>Try a sample</Button>
           </div>
         </div>
         <HeroSheet />
       </section>
 
-      <h2 className="mt-6 mb-3 text-xl font-bold">{quiz ? `Where "${quiz.title}" stands` : "How it works"}</h2>
+      <h2 className="mt-6 mb-3 text-xl font-bold">{quiz ? quiz.title : "Steps"}</h2>
       <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {steps.map(([key, title, text, Icon], i) => (
+        {steps.map(([key, title, Icon], i) => (
           <li key={key}>
             <a href={`#/${key}`} className={`panel block h-full p-4 transition hover:-translate-y-0.5 hover:border-faint ${i === now && quiz ? "!border-pen ring-3 ring-pen-soft" : ""}`}>
               <span className="flex items-center justify-between">
@@ -113,31 +110,28 @@ export default function Overview() {
                 <span className="font-pen text-2xl font-bold text-faint">{i + 1}</span>
               </span>
               <span className="mt-3 block font-display font-bold">{title}</span>
-              <span className="mt-1 block text-sm text-muted">{text}</span>
             </a>
           </li>
         ))}
       </ol>
 
       <dl className="panel tnum mt-6 grid grid-cols-2 divide-line max-sm:gap-y-3 sm:grid-cols-4 sm:divide-x">
-        {[["Quizzes", data.quizzes, ""], ["Sheets marked", data.students_processed, data.completed_jobs ? `in ${data.completed_jobs} job(s)` : ""],
-          ["Waiting", data.sheets_waiting, "not marked yet"], ["Time per sheet", ms(data.avg_sheet_ms), data.active_workers ? "a job is running" : "average"]].map(([k, v, hint]) => (
+        {[["Quizzes", data.quizzes], ["Papers marked", data.students_processed], ["Not marked", data.sheets_waiting], ["Time per paper", ms(data.avg_sheet_ms)]].map(([k, v]) => (
           <div key={k} className="px-5 py-4">
             <dt className="text-[13px] font-semibold text-muted">{k}</dt>
             <dd className="font-display text-3xl font-bold">{v}</dd>
-            <dd className="text-xs text-faint">{hint}</dd>
           </div>
         ))}
       </dl>
 
       <div className="mt-6 grid gap-4 lg:grid-cols-3">
-        <Card title="Recent marking jobs" className="lg:col-span-2">
+        <Card title="Recent jobs" className="lg:col-span-2">
           {data.recent_jobs.length === 0 ? (
-            <Empty icon={Cpu} title="Nothing marked yet">Press "Try it with 12 sample sheets" to see it work.</Empty>
+            <Empty icon={Cpu} title="Nothing marked yet" />
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full">
-                <thead><tr>{["Job", "Quiz", "Engine", "Sheets", "Time", "Status"].map((h) => <th key={h} className="th">{h}</th>)}</tr></thead>
+                <thead><tr>{["Job", "Quiz", "Engine", "Papers", "Time", "Status"].map((h) => <th key={h} className="th">{h}</th>)}</tr></thead>
                 <tbody className="tnum">
                   {data.recent_jobs.map((j) => (
                     <tr key={j.id}>
@@ -158,7 +152,7 @@ export default function Overview() {
           {data.recent_quizzes.length === 0 ? <p className="text-sm text-muted">No quizzes yet.</p> : data.recent_quizzes.map((q) => (
             <button key={q.id} type="button" onClick={() => { setQuizId(q.id); go("results"); }} className="block w-full rounded-xl px-3 py-2 text-left hover:bg-soft">
               <span className="block truncate text-sm font-semibold">{q.title}</span>
-              <span className="block text-xs text-muted">{q.checked} of {q.sheets} sheets marked, made {when(q.created_at)}</span>
+              <span className="block text-xs text-muted">{q.checked} of {q.sheets} marked</span>
             </button>
           ))}
         </Card>

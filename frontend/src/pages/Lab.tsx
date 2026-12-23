@@ -126,21 +126,21 @@ export default function Lab() {
 
   return (
     <>
-      <PageTitle title="Performance Lab" sub={`Measured on this computer (${info.cores} CPU cores). Nothing here is estimated unless it says so.`} />
+      <PageTitle title="Performance Lab" sub={`${info.cores} CPU cores`} />
       {error && <Notice kind="error">{error}</Notice>}
       {status.data?.error && <Notice kind="error">The last experiment stopped: {status.data.error}</Notice>}
-      {quiz?.kind === "photo" && <Notice kind="warn">Experiments on real papers need an answer sheet quiz, because a photo quiz mostly waits for the AI. Pick another quiz at the top. The GPU block and race experiments work with any quiz.</Notice>}
+      {quiz?.kind === "photo" && <Notice kind="warn">Pick a RedPen sheet quiz at the top to time the engines.</Notice>}
       <Card className="mb-4">
         <div className="flex flex-wrap items-end gap-3">
           <Stepper label="Sheets to time" value={form.sheets} min={2} max={400} step={2} onChange={(sheets) => setForm({ ...form, sheets })} />
           <Stepper label="Repeats" value={form.repeats} min={1} max={10} onChange={(repeats) => setForm({ ...form, repeats })} />
           <Stepper label="Most workers" value={form.max_workers} min={1} max={16} onChange={(max_workers) => setForm({ ...form, max_workers })} />
-          <p className="min-w-52 flex-1 text-xs text-muted">Each configuration runs once as warm-up, then the repeats. Time is the engine wall clock: workers start to last result, with OCR start-up and MPI messages, without PDF conversion.</p>
+          <span className="flex-1" />
           {running && <Button variant="danger" icon={Square} onClick={() => api("/benchmarks/cancel", { method: "POST" }).catch((e) => setError(e.message))}>Stop</Button>}
         </div>
         {running && (
           <div className="mt-3">
-            <div className="mb-1 text-xs text-muted">Running: {status.data?.label}. Close other heavy programs for fair timings.</div>
+            <div className="mb-1 text-xs text-muted">Running: {status.data?.label}</div>
             <Progress value={status.data?.done ?? 0} total={status.data?.total ?? 1} />
           </div>
         )}
@@ -152,7 +152,6 @@ export default function Lab() {
         <>
           <div className="mb-3 flex flex-wrap gap-2"><RunButton kind="compare">Compare all engines</RunButton><RunButton kind="race" second>Run race condition demo</RunButton></div>
           <Standard e={all.compare} note="Same sheets for every engine" />
-          {form.max_workers < 4 && <p className="mt-2 text-xs text-muted">With fewer than 4 workers the hybrid row has only 1 thread per rank. The Hybrid tab runs a real 2 x 2.</p>}
           <Raw e={all.compare} />
           <Card className="mt-4" title="Race condition: one shared counter, several threads">
             {!all.race ? <p className="text-sm text-faint">Pending: run the demo.</p> : (
@@ -193,7 +192,6 @@ export default function Lab() {
       {tab === "hybrid" && (
         <>
           <div className="mb-3"><RunButton kind="hybrid" disabled={!info.modes.hybrid.available}>Compare MPI, OpenMP and hybrid</RunButton></div>
-          <p className="mb-3 text-xs text-muted">Every configuration uses the same ranks x threads = max workers (at least 4, so there is a real 2 x 2 hybrid). On fewer than 4 cores this is oversubscribed and marked so in the table.</p>
           <Standard e={all.hybrid} note="ranks x threads" />
           <Raw e={all.hybrid} />
         </>
@@ -203,7 +201,7 @@ export default function Lab() {
           {!info.modes.cuda.available ? (
             <Card><div className="flex flex-col items-center py-8 text-center"><FlaskConical className="mb-2 size-7 text-faint" />
               <p className="font-medium">CUDA GPU unavailable on this machine</p>
-              <p className="mt-1 max-w-lg text-sm text-muted">{info.modes.cuda.reason}. The CPU engines work as normal. No GPU numbers are shown because none were measured.</p></div></Card>
+              <p className="mt-1 max-w-lg text-sm text-muted">{info.modes.cuda.reason}</p></div></Card>
           ) : (
             <>
               <div className="mb-3 flex gap-2"><RunButton kind="cuda_blocks">Benchmark block sizes</RunButton><RunButton kind="compare">Compare with CPU engines</RunButton></div>

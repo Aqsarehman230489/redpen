@@ -38,30 +38,28 @@ function AiCard() {
   }
 
   return (
-    <Card title="AI that reads photos" className="mb-4">
-      <Segmented label="Use by default" value={form.provider} onChange={(provider) => set({ provider })}
+    <Card title="AI" className="mb-4">
+      <Segmented label="Default" value={form.provider} onChange={(provider) => set({ provider })}
         options={[["ollama", providerName.ollama], ["gemini", providerName.gemini]]} />
       <div className="mt-4 grid gap-4 md:grid-cols-2">
         <div className="space-y-3 rounded-2xl border-2 border-line p-4">
-          <p><span className="block font-display font-bold">Laptop AI (Ollama)</span><span className="block text-xs text-muted">Private and free, works without internet. Install it once with: bash scripts/setup_ai.sh</span></p>
+          <p className="font-display font-bold">Laptop AI (Ollama)</p>
           <Field label="Model">
             <input className="field" list="local-models" value={form.ollama_model} onChange={(e) => set({ ollama_model: e.target.value })} />
             <datalist id="local-models"><option value="qwen3.5:4b" /><option value="qwen3.5:9b" /></datalist>
-            <span className="mt-1 block text-xs text-faint">qwen3.5:4b is the smaller, faster one. qwen3.5:9b should read better but is slower.</span>
           </Field>
           <Field label="Address"><input className="field" value={form.ollama_url} onChange={(e) => set({ ollama_url: e.target.value })} /></Field>
           <Button icon={PlugZap} busy={busy === "ollama"} onClick={() => save("ollama")}>Save and test</Button>
         </div>
         <div className="space-y-3 rounded-2xl border-2 border-line p-4">
-          <p><span className="block font-display font-bold">Google AI (Gemini)</span><span className="block text-xs text-muted">Faster on a weak laptop. Photos are sent to Google, which may use free tier uploads to improve its products.</span></p>
+          <p className="font-display font-bold">Google AI (Gemini)</p>
           <Field label="API key">
             <input className="field" type="password" autoComplete="off" value={key} onChange={(e) => setKey(e.target.value)} placeholder={form.has_key ? "A key is saved. Paste a new one to change it" : "Paste your key"} />
-            <span className="mt-1 block text-xs text-faint">Get a free key at <a className="font-semibold text-blue hover:underline" href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">aistudio.google.com/apikey</a>. It stays in RedPen's data folder.</span>
+            <a className="mt-1 block text-xs font-semibold text-blue hover:underline" href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">Get a free key</a>
           </Field>
           <Field label="Model">
             <input className="field" list="google-models" value={form.gemini_model} onChange={(e) => set({ gemini_model: e.target.value })} />
             <datalist id="google-models"><option value="gemini-3.5-flash-lite" /><option value="gemini-3.8-flash" /></datalist>
-            <span className="mt-1 block text-xs text-faint">Flash-Lite allows more papers per day. Flash should read better.</span>
           </Field>
           <Button icon={PlugZap} busy={busy === "gemini"} onClick={() => save("gemini")}>Save and test</Button>
         </div>
@@ -87,11 +85,11 @@ export default function Settings() {
 
   return (
     <>
-      <PageTitle title="Settings" sub="The AI for photos, what a new marking job starts with, and what this computer can run." />
+      <PageTitle title="Settings" />
       {message && <Notice kind="ok">{message}</Notice>}
       <AiCard />
       <div className="grid gap-4 lg:grid-cols-2">
-        <Card title="Defaults for new jobs">
+        <Card title="Default engine">
           <div className="grid grid-cols-2 gap-3">
             <Field label="Engine">
               <select className="field" value={form.mode} onChange={(e) => setForm({ ...form, mode: e.target.value as Mode })}>
@@ -105,7 +103,7 @@ export default function Settings() {
           </div>
           <Button variant="primary" icon={Save} className="mt-3" onClick={save}>Save</Button>
         </Card>
-        <Card title="Engines on this machine">
+        <Card title="This computer">
           <table className="w-full">
             <tbody>
               {(Object.keys(info.modes) as Mode[]).map((m) => (
@@ -113,7 +111,7 @@ export default function Settings() {
               ))}
             </tbody>
           </table>
-          <p className="mt-3 text-xs text-muted">{info.cores} CPU cores. {info.tesseract}. Marking runs on this computer.</p>
+          <p className="mt-3 text-xs text-muted">{info.cores} CPU cores</p>
         </Card>
       </div>
     </>

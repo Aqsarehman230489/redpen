@@ -6,14 +6,6 @@ import { Badge, Button, Card, Empty, Loading, Notice, PageTitle, Segmented, stat
 import { EngineArt } from "../engines";
 import { loadDefaults } from "./Settings";
 
-const blurb: Record<Mode, string> = {
-  sequential: "One worker, one sheet at a time",
-  pthreads: "Threads take sheets from a queue",
-  openmp: "A parallel loop over the sheets",
-  mpi: "A master sends sheets to processes",
-  hybrid: "MPI processes, each with threads",
-  cuda: "The graphics card cleans the images",
-};
 const lane = ["var(--s1)", "var(--s2)", "var(--s3)", "var(--pen)"];
 
 type Cell = { status: string; worker: number | null; score: number | null; max: number; since?: number };
@@ -48,7 +40,7 @@ function Desk({ sheets, cells, running, timed }: { sheets: Sheet[]; cells: Recor
             </div>
             <div className="mt-1.5 truncate text-xs font-semibold" title={s.name || s.filename}>{s.name || s.filename}</div>
             <div className="text-xs" style={{ color: busy ? color : "var(--faint)" }}>
-              {busy ? `worker ${c.worker} is reading${timed && c.since ? `, ${Math.max(0, Math.round((now - c.since) / 1000))} s` : ""}` : done ? `by worker ${c.worker}` : c?.status === "failed" ? "could not be marked" : s.status === "checked" && !c ? "marked earlier" : "waiting"}
+              {busy ? `worker ${c.worker}${timed && c.since ? `, ${Math.max(0, Math.round((now - c.since) / 1000))} s` : ""}` : done ? `worker ${c.worker}` : c?.status === "failed" ? "failed" : s.status === "checked" && !c ? "marked" : "waiting"}
             </div>
           </li>
         );
@@ -143,10 +135,10 @@ export default function Processing() {
   };
 
   if (loading || system.loading) return <Loading />;
-  if (!quiz || !info) return <><PageTitle title="Processing Center" /><Card><Empty icon={Cpu} title="No quiz yet">Make a quiz first.</Empty></Card></>;
+  if (!quiz || !info) return <><PageTitle title="Marking" /><Card><Empty icon={Cpu} title="No quiz yet" /></Card></>;
   if (!sheets.loading && !list.length) return (
-    <><PageTitle title="Processing Center" />
-      <Card><Empty icon={Cpu} title="Nothing to mark yet"><p>{photo ? "Add photos of the students' papers first." : "Upload this quiz's answer sheets first."}</p><Button variant="primary" className="mt-3" onClick={() => go("upload")}>{photo ? "Add photos" : "Upload answer sheets"}</Button></Empty></Card></>
+    <><PageTitle title="Marking" />
+      <Card><Empty icon={Cpu} title="No papers yet"><Button variant="primary" className="mt-2" onClick={() => go("upload")}>Add papers</Button></Empty></Card></>
   );
 
   const units = mode === "openmp" ? form.threads : mode === "hybrid" ? form.workers * form.threads : mode === "sequential" || mode === "cuda" ? 1 : form.workers;
@@ -156,18 +148,13 @@ export default function Processing() {
 
   return (
     <>
-      <PageTitle title="Processing Center" sub="Choose how to share the work, press start, and watch the desk." />
+      <PageTitle title="Marking" sub={quiz.title} />
       {error && <Notice kind="error">{error}</Notice>}
 
       {photo && (
-        <section className="panel mb-4 flex flex-wrap items-center gap-4 p-5">
-          <Segmented label="Who reads the papers" value={provider} options={[["ollama", providerName.ollama], ["gemini", providerName.gemini]]} onChange={setChosen} />
-          <p className="max-w-xl text-sm text-muted">
-            {provider === "gemini"
-              ? `${ai.data?.gemini_model ?? "Gemini"}, over the internet. The photos are sent to Google. The free tier allows only a limited number of papers per day.`
-              : `${ai.data?.ollama_model ?? "The model"}, on this computer. Private and free. Without a graphics card one paper can take minutes.`}
-            {provider === "gemini" && ai.data && !ai.data.has_key && <strong className="block text-pen-deep">No API key yet. Add it in Settings.</strong>}
-          </p>
+        <section className="panel mb-4 flex flex-wrap items-end gap-4 p-5">
+          <Segmented label="AI" value={provider} options={[["ollama", providerName.ollama], ["gemini", providerName.gemini]]} onChange={setChosen} />
+          {provider === "gemini" && ai.data && !ai.data.has_key && <a href="#/settings" className="py-2 text-sm font-semibold text-pen-deep hover:underline">Add a Google key in Settings</a>}
         </section>
       )}
 
@@ -181,7 +168,7 @@ export default function Processing() {
                 <span className={`rounded-xl p-2 ${mode === m ? "bg-sheet" : "bg-soft"}`}><EngineArt mode={m} /></span>
                 <span className="min-w-0">
                   <span className="block font-display font-bold">{modeName[m]}</span>
-                  <span className="block text-xs text-muted">{ok ? blurb[m] : m === "cuda" ? (photo ? "Not used for photos" : "Needs an NVIDIA GPU") : "Not installed"}</span>
+                  {!ok && <span className="block text-xs text-muted">{m === "cuda" ? (photo ? "Not for photos" : "Needs an NVIDIA GPU") : "Not installed"}</span>}
                 </span>
               </button>
             );
@@ -189,14 +176,13 @@ export default function Processing() {
         </div>
 
         <div className="mt-5 flex flex-wrap items-end gap-4">
-          <Segmented label="Marking" value={form.strictness || quiz.strictness} options={[["strict", "Strict"], ["normal", "Normal"], ["lenient", "Lenient"]]} onChange={(strictness) => set({ strictness })} />
           {(mode === "pthreads" || mode === "mpi" || mode === "hybrid") && <Stepper label={mode === "pthreads" ? "Workers" : "Worker processes"} value={form.workers} min={1} max={16} onChange={(workers) => set({ workers })} />}
           {(mode === "openmp" || mode === "hybrid") && <Stepper label={mode === "hybrid" ? "Threads in each" : "Threads"} value={form.threads} min={1} max={16} onChange={(threads) => set({ threads })} />}
         </div>
 
         <details className="group mt-4">
           <summary className="flex w-fit cursor-pointer list-none items-center gap-1 text-sm font-semibold text-blue">
-            <ChevronDown className="size-4 transition-transform group-open:rotate-180" /> More settings and failure tests
+            <ChevronDown className="size-4 transition-transform group-open:rotate-180" /> More settings
           </summary>
           <div className="mt-3 flex flex-wrap items-end gap-4 rounded-2xl bg-soft p-4">
             {(mode === "openmp" || mode === "mpi" || mode === "hybrid") && (
@@ -220,11 +206,11 @@ export default function Processing() {
           </div>
         </details>
 
-        {units > info.cores && <p className="mt-3 text-sm text-marker-ink">{units} workers on {info.cores} CPU cores is more than the computer has. It works, but it will not be faster.</p>}
+        {units > info.cores && !photo && <p className="mt-3 text-sm text-marker-ink">More workers than CPU cores ({info.cores})</p>}
 
         <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-line pt-5">
           {!active ? (
-            <Button variant="primary" size="lg" icon={Play} onClick={start} disabled={!count || !info.modes[mode].available || (photo && mode === "cuda")}>{count ? `Start marking ${count} ${photo ? "paper" : "sheet"}${count > 1 ? "s" : ""}` : "Start marking"}</Button>
+            <Button variant="primary" size="lg" icon={Play} onClick={start} disabled={!count || !info.modes[mode].available || (photo && mode === "cuda")}>{count ? `Mark ${count} paper${count > 1 ? "s" : ""}` : "Mark"}</Button>
           ) : (
             <>
               {job!.status === "paused"
@@ -235,16 +221,16 @@ export default function Processing() {
           )}
           {!active && list.some((s) => s.status === "checked") && (
             <label className="flex items-center gap-2 text-sm text-muted">
-              <input type="checkbox" className="size-4 accent-[var(--blue)]" checked={form.reprocess} onChange={(e) => set({ reprocess: e.target.checked })} /> Mark finished sheets again
+              <input type="checkbox" className="size-4 accent-[var(--blue)]" checked={form.reprocess} onChange={(e) => set({ reprocess: e.target.checked })} /> Mark again
             </label>
           )}
-          {!active && !count && <span className="text-sm text-muted">All {photo ? "papers" : "sheets"} are marked.</span>}
+          {!active && !count && <span className="text-sm text-muted">All marked</span>}
         </div>
       </section>
 
       <section className="mt-6">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-xl font-bold">The marking desk</h2>
+          <h2 className="text-xl font-bold">Papers</h2>
           {job && (
             <span className="tnum flex flex-wrap items-center gap-2 text-sm text-muted">
               <Badge tone={statusTone(job.status)}>{job.status}</Badge>
@@ -268,16 +254,16 @@ export default function Processing() {
 
       {job?.status === "completed" && (
         <div className="sticky bottom-3 z-[5] mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-tick bg-sheet px-5 py-3 shadow-[0_18px_40px_-20px_rgb(23_28_79/0.5)]">
-          <p className="text-sm"><strong>{job.completed} {photo ? "papers" : "sheets"} marked</strong> with {modeName[job.mode]} in {ms(job.stats.wall_ms)}.</p>
+          <p className="text-sm"><strong>{job.completed} marked</strong> with {modeName[job.mode]} in {ms(job.stats.wall_ms)}</p>
           <div className="flex gap-2">
-            <Button onClick={() => go("workers")}>See the workers</Button>
-            <Button variant="primary" icon={ArrowRight} onClick={() => go("results")}>Check the results</Button>
+            <Button onClick={() => go("workers")}>Workers</Button>
+            <Button variant="primary" icon={ArrowRight} onClick={() => go("results")}>Results</Button>
           </div>
         </div>
       )}
 
       {log.length > 0 && (
-        <Card className="mt-5" title="What just happened">
+        <Card className="mt-5" title="Log">
           <ul className="tnum max-h-44 space-y-1 overflow-auto text-sm text-muted">{log.map((l, i) => <li key={i}>{l}</li>)}</ul>
         </Card>
       )}

@@ -69,7 +69,7 @@ export default function Workers() {
 
   return (
     <>
-      <PageTitle title="Worker Monitor" sub={mpi ? "MPI processes on this computer. Rank 0 is the master and only hands out work." : "Who marked what, and when."}>
+      <PageTitle title="Worker Monitor">
         <Field label="Job" className="w-64">
           <select className="field" value={id ?? ""} onChange={(e) => setPicked(Number(e.target.value))}>
             {jobs.data.map((j) => <option key={j.id} value={j.id}>#{j.id} {modeName[j.mode]} ({j.status})</option>)}
@@ -84,7 +84,7 @@ export default function Workers() {
               <Badge tone={statusTone(job.status)}>{job.status}</Badge>
               <span>{job.completed + job.failed} of {job.total} sheets</span>
               <span className="text-muted">engine time {ms(job.stats.wall_ms)}</span>
-              {job.stats.imbalance != null && <span className="text-muted">load imbalance {job.stats.imbalance.toFixed(2)} (1.00 is perfect)</span>}
+              {job.stats.imbalance != null && <span className="text-muted">load imbalance {job.stats.imbalance.toFixed(2)}</span>}
               {mpi && <span className="text-muted">message time {ms(job.stats.comm_ms)}</span>}
               <span className="ml-auto text-muted">{job.checkpoints.length} checkpoint(s), {job.restarts} restart(s)</span>
             </div>
