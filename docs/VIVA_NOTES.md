@@ -82,6 +82,8 @@ If asked "why was tiled (shared memory) slower than naive?":
 - The tiled kernel also loads the border pixels of each tile and waits at `__syncthreads`, which costs more than it saves for such a small 3x3 window. Shared memory pays off for bigger windows or more reuse.
 - In the marking run the tiled path came out faster (1.29x against 1.03x), but that was one run each on a shared Colab machine, so that gap is not reliable. The blur benchmark repeats 10 times and is the fair comparison of the two kernels.
 
+In the app: the CUDA card on the Marking page is locked on our laptops (no NVIDIA GPU). Step 5 of the Colab notebook runs the whole app on the T4, where CUDA can be picked and used like the other engines.
+
 To improve it: send many pages in one go, use pinned memory and CUDA streams so copies overlap with kernels, and move corner finding to the GPU too.
 
 ## Fault tolerance (`engine/supervisor/main.c`)

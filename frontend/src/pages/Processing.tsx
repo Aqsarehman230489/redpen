@@ -1,7 +1,7 @@
 import { AlertTriangle, ArrowRight, ChevronDown, Cpu, Pause, Play, RotateCcw, Square } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, modeName, ms, providerName, when, type AiSettings, type Job, type JobDetail, type Mode, type Provider, type Sheet, type SystemInfo } from "../api";
-import { useLive, useQuizzes, useShared } from "../live";
+import { liveUp, useLive, useQuizzes, useShared } from "../live";
 import { Badge, Button, Card, Empty, Loading, NextStep, Notice, PageTitle, Segmented, statusTone, Stepper, useLoad } from "../ui";
 import { EngineArt } from "../engines";
 import { loadDefaults } from "./Settings";
@@ -135,6 +135,18 @@ export default function Processing() {
   useEffect(() => { setLog([]); setCells({}); }, [quiz?.id]);
   useEffect(() => { if (job) void loadCells(job.id); }, [job?.id, job?.status === "running"]);
 
+  // without a live connection, follow the running job by asking every 2 seconds
+  useEffect(() => {
+    if (!active || !job) return;
+    const timer = setInterval(() => { if (!liveUp()) { void jobs.reload(); void loadCells(job.id); } }, 2000);
+    return () => clearInterval(timer);
+  }, [active, job?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const wasActive = useRef(false);
+  useEffect(() => {
+    if (wasActive.current && !active) { void sheets.reload(); void reloadQuizzes(); }
+    wasActive.current = active;
+  }, [active]); // eslint-disable-line react-hooks/exhaustive-deps
+
   useLive((e) => {
     const add = (line: string) => setLog((l) => [line, ...l].slice(0, 60));
     const cell = (sheet: number, patch: Partial<Cell>) =>
@@ -209,20 +221,24 @@ export default function Processing() {
           {provider === "gemini" && ai.data && !ai.data.has_key && <a href="#/settings" className="py-2 text-sm font-semibold text-pen-deep hover:underline">Add a Google key in Settings</a>}
           </div>
         )}
-        <div role="radiogroup" aria-label="Engine" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          {(Object.keys(info.modes) as Mode[]).filter((m) => m !== "cuda" || (info.modes.cuda.available && !photo)).map((m) => {
-            const ok = info.modes[m].available, on = mode === m;
+        <div role="radiogroup" aria-label="Engine" className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+          {(Object.keys(info.modes) as Mode[]).map((m) => {
+            const ok = info.modes[m].available && !(m === "cuda" && photo), on = mode === m;
+            const why = m !== "cuda" ? "Not installed" : photo ? "Answer sheets only" : "Needs an NVIDIA GPU";
             return (
-              <button key={m} type="button" role="radio" aria-checked={on} disabled={!ok || active} onClick={() => set({ mode: m, demo: "none" })} title={info.modes[m].reason}
+              <button key={m} type="button" role="radio" aria-checked={on} disabled={!ok || active} onClick={() => set({ mode: m, demo: "none" })} title={m === "cuda" && !info.modes.cuda.available ? "This computer has no NVIDIA GPU. Run RedPen on Google Colab to mark with CUDA." : info.modes[m].reason}
                 className={`engine tilt group relative flex flex-col items-start gap-2 rounded-xl border-2 p-3.5 text-left transition disabled:cursor-not-allowed ${on ? "border-text bg-sheet" : "border-line bg-sheet/60 hover:border-text/50"} ${ok ? "" : "opacity-50"}`}>
                 <span className={`absolute top-3 right-3 flex size-[18px] items-center justify-center rounded-full border-2 ${on ? "border-text bg-text" : "border-faint"}`} aria-hidden />
                 <EngineArt mode={m} />
                 <span className="font-display text-xl leading-tight font-extrabold">{modeName[m]}</span>
-                {!ok && <span className="-mt-1 text-xs text-muted">Not installed</span>}
+                {!ok && <span className="-mt-1 text-xs text-muted">{why}</span>}
               </button>
             );
           })}
         </div>
+        {!photo && !info.modes.cuda.available && (
+          <p className="mt-3 text-sm text-muted">CUDA needs an NVIDIA GPU, which this computer does not have. Run RedPen on Google Colab to mark with it, or <a href="#/lab" className="font-semibold text-blue hover:underline">see its Colab results</a>.</p>
+        )}
 
         <div className="mt-5 flex flex-wrap items-end gap-4">
           {(mode === "pthreads" || mode === "mpi" || mode === "hybrid") && <Stepper label={mode === "pthreads" ? "Workers" : "Worker processes"} value={form.workers} min={1} max={16} onChange={(workers) => set({ workers })} />}

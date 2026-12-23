@@ -182,7 +182,7 @@ The photo tests use `tests/mock_model.py`, which imitates Ollama and Gemini with
 
 - **Photo marking was tested only with a stand in model. It was not tried with a real model or real handwriting.** Test it with a few papers you have marked yourself before you trust it, and also check some answers it marked correct.
 - A model can misread handwriting or judge a written answer wrongly. The teacher has the final say.
-- The CUDA engine and the Performance Lab experiments on papers are for answer sheet quizzes, not photo quizzes. CUDA shows on the Marking page only on a computer with an NVIDIA GPU.
+- The CUDA engine and the Performance Lab experiments on papers are for answer sheet quizzes, not photo quizzes. CUDA is always shown on the Marking page. On a computer with no NVIDIA GPU it is locked ("Needs an NVIDIA GPU"). To mark with it in the app, run RedPen on Google Colab with step 5 of `docs/RedPen_CUDA_on_Colab.ipynb`.
 - **CUDA was run on a Google Colab Tesla T4 on 23 December 2026** with `docs/RedPen_CUDA_on_Colab.ipynb`. Every GPU result matched the CPU result. The numbers are in `benchmarks/colab_t4.json`, and Performance Lab shows them on computers with no NVIDIA GPU.
 - The sample sheets are computer generated. Real handwriting will be read much worse by Tesseract and more answers will go to review.
 - On answer sheet quizzes, short answer scoring compares words, not meaning. Grouping similar answers compares words in both kinds of quiz.

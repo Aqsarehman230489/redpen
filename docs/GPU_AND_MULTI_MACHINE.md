@@ -14,11 +14,11 @@ make cuda
 ./engine/bin/cuda_bench 2480 3508 10
 ```
 
-Restart the app. The CUDA tab in Performance Lab can then run, and CUDA appears on the Marking page for answer sheet quizzes. On a laptop with only an integrated GPU (ours), CUDA cannot run, and Performance Lab shows the Colab results instead.
+Restart the app. The CUDA tab in Performance Lab can then run, and the CUDA card on the Marking page unlocks for answer sheet quizzes. On a laptop with only an integrated GPU (ours), the card stays locked and Performance Lab shows the Colab results instead.
 
 ## CUDA on Google Colab (free NVIDIA GPU)
 
-Easiest: open `docs/RedPen_CUDA_on_Colab.ipynb` in Colab (File, Upload notebook) and run its 4 cells. It checks the GPU, asks for `redpen-final.zip`, builds, and prints the results tables. The copy in `docs` keeps the output of our run on 23 December 2026.
+Easiest: open `docs/RedPen_CUDA_on_Colab.ipynb` in Colab (File, Upload notebook) and run its cells. It checks the GPU, asks for `redpen-final.zip`, builds, and prints the results tables. Step 5 starts the whole RedPen app on the Colab GPU and gives a link, so CUDA can be picked on the Marking page like any other engine (Sample quiz, 12 sample sheets, Marking, CUDA GPU, Mark). The copy in `docs` keeps the output of our run on 23 December 2026.
 
 Results of that run (Tesla T4, compute 7.5):
 

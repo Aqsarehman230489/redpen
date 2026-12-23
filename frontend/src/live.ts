@@ -8,6 +8,10 @@ const listeners = new Set<Listener>();
 let socket: WebSocket | null = null;
 let onStatus: ((up: boolean) => void) | null = null;
 
+/** True while the live connection is up. Pages poll instead when it is not
+    (some proxies, like a Colab link, may not pass WebSockets through). */
+export const liveUp = () => socket?.readyState === WebSocket.OPEN;
+
 /** One WebSocket for the whole app, reconnects by itself. */
 export function connectLive(status: (up: boolean) => void) {
   onStatus = status;
