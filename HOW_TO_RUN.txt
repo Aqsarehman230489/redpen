@@ -1,0 +1,62 @@
+RedPen - how to run it
+======================
+
+A. On your laptop (Windows + Ubuntu/WSL): every engine except CUDA
+-----------------------------------------------------------------
+1. Open Ubuntu.
+2. Copy the zip from Windows Downloads and unzip it:
+
+     cp /mnt/c/Users/*/Downloads/redpen-cuda.zip ~
+     cd ~ && unzip -q -o redpen-cuda.zip
+
+3. Start it:
+
+     cd ~/redpen
+     bash start.sh
+
+   The first start installs everything (a few minutes, it may ask for your
+   Ubuntu password). Later starts take a few seconds.
+
+4. Open http://127.0.0.1:8000 in Chrome. Keep the Ubuntu window open.
+   Press Ctrl+C in it to stop.
+
+If it says "Something is already running on port 8000", an old RedPen is
+still running. Stop it with:  pkill -f "uvicorn app.main:app"  and start again.
+
+On the Marking page the CUDA GPU card is locked ("Needs an NVIDIA GPU"),
+because this laptop has no NVIDIA graphics card. Performance Lab, CUDA
+benchmarks tab, shows the results we measured on a Tesla T4.
+
+
+B. CUDA in the app: on Google Colab (free NVIDIA T4 GPU)
+-------------------------------------------------------
+1. Go to colab.research.google.com, File > Upload notebook, pick
+   "RedPen CUDA on Colab.ipynb" (next to this file, also in docs/).
+2. Runtime > Change runtime type > T4 GPU > Save.
+3. Run the cells one by one with the play button:
+     1  Check the GPU     -> "GPU 0: Tesla T4"
+     2  Upload project    -> pick redpen-cuda.zip
+     3  Build             -> 3 to 5 minutes, ends with "device":"Tesla T4"
+     4  Results           -> optional, the CUDA timing tables
+     5  Open the app      -> prints a link
+4. Open the link. Sample quiz > Students' Papers: add the 12 sample sheets >
+   Marking: click CUDA GPU > Mark 12 papers > Results.
+   Keep the Colab tab open while you use the app.
+
+
+C. Each engine in the terminal (for the viva)
+---------------------------------------------
+     cd ~/redpen
+     source .venv/bin/activate
+     make job
+     ./engine/bin/rp_sequential --manifest data/cli/job.txt
+     ./engine/bin/rp_pthreads   --manifest data/cli/job.txt --workers 4
+     ./engine/bin/rp_openmp     --manifest data/cli/job.txt --threads 4 --schedule dynamic --chunk 1
+     mpirun --oversubscribe -np 3 ./engine/bin/rp_mpi --manifest data/cli/job.txt --schedule dynamic
+     mpirun --oversubscribe -np 3 --bind-to none ./engine/bin/rp_hybrid --manifest data/cli/job.txt --threads 2 --chunk 2
+     ./engine/bin/race_demo 4
+     ./engine/bin/sched_bench 2 96 1
+
+   CUDA (on Colab, after cell 3):
+     !./engine/bin/rp_cuda --manifest data/cli/job.txt --variant tiled
+     !./engine/bin/cuda_bench 2480 3508 10
