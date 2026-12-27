@@ -241,8 +241,8 @@ export default function Processing() {
         )}
 
         <div className="mt-5 flex flex-wrap items-end gap-4">
-          {(mode === "pthreads" || mode === "mpi" || mode === "hybrid") && <Stepper label={mode === "pthreads" ? "Workers" : "Worker processes"} value={form.workers} min={1} max={16} onChange={(workers) => set({ workers })} />}
-          {(mode === "openmp" || mode === "hybrid") && <Stepper label={mode === "hybrid" ? "Threads in each" : "Threads"} value={form.threads} min={1} max={16} onChange={(threads) => set({ threads })} />}
+          {(mode === "pthreads" || mode === "mpi" || mode === "hybrid") && <Stepper label={mode === "pthreads" ? "Workers" : "Worker processes"} value={form.workers} min={1} max={info.demo_limits?.workers ?? 16} onChange={(workers) => set({ workers })} />}
+          {(mode === "openmp" || mode === "hybrid") && <Stepper label={mode === "hybrid" ? "Threads in each" : "Threads"} value={form.threads} min={1} max={info.demo_limits?.threads ?? 16} onChange={(threads) => set({ threads })} />}
         </div>
 
         <details className="group mt-4">

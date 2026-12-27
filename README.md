@@ -22,9 +22,14 @@ bash scripts/setup_ai.sh
 
 **Google AI** (faster on a weak laptop, needs internet): get a free key at https://aistudio.google.com/apikey, then in RedPen open **Settings**, paste the key and press **Save and test**. The photos are sent to Google, and Google may use free tier uploads to improve its products. The free tier has a daily limit, and one paper with written answers uses 2 requests.
 
-## Put it online (free, on Render)
 
-The repository has a `render.yaml`, so Render can set everything up by itself.
+## Put it online for free
+
+See `docs/DEPLOY_FREE.md`: SnapDeploy (no card), Railway, or your laptop with a Cloudflare tunnel. Set `REDPEN_DEMO=1` on any copy strangers can reach: it locks the AI settings, keeps jobs small and warns visitors not to upload real papers.
+
+## Put it online on Render (private copy with a password)
+
+Render may ask for a card on some accounts. The repository has a `render.yaml`, so Render can set everything up by itself.
 
 1. Sign up at https://render.com with your GitHub account.
 2. Press **New +**, then **Blueprint**, and pick this repository.

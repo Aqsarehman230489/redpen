@@ -60,3 +60,10 @@ C. Each engine in the terminal (for the viva)
    CUDA (on Colab, after cell 3):
      !./engine/bin/rp_cuda --manifest data/cli/job.txt --variant tiled
      !./engine/bin/cuda_bench 2480 3508 10
+
+
+D. Put it online for free (no card)
+-----------------------------------
+See docs/DEPLOY_FREE.md. Short version: snapdeploy.dev, sign up with GitHub,
+new container from the redpen repo, set REDPEN_DEMO=1 (and REDPEN_AI_PROVIDER=gemini
+plus GEMINI_API_KEY if photo quizzes should work), deploy, share the address.

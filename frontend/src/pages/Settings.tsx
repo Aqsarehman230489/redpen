@@ -13,7 +13,7 @@ export function loadDefaults(): Defaults {
   } catch { return base; }
 }
 
-function AiCard() {
+function AiCard({ locked }: { locked: boolean }) {
   const saved = useLoad<AiSettings>("/ai");
   const [form, setForm] = useState<AiSettings | null>(null);
   const [key, setKey] = useState("");
@@ -38,6 +38,14 @@ function AiCard() {
     } finally {
       setBusy("");
     }
+  }
+
+  if (locked) {
+    return (
+      <Card title="AI" className="mb-4">
+        <Notice kind="ok">AI settings are locked on the public demo. It uses {providerName[form.provider]}{form.has_key || form.provider === "ollama" ? "" : ", but no key is set, so photo quizzes are off"}.</Notice>
+      </Card>
+    );
   }
 
   return (
@@ -90,7 +98,7 @@ export default function Settings() {
     <>
       <PageTitle title="Settings" />
       {message && <Notice kind="ok">{message}</Notice>}
-      <AiCard />
+      <AiCard locked={!!info.demo} />
       <div className="grid gap-4 lg:grid-cols-2">
         <Card title="Default engine">
           <div className="grid grid-cols-2 gap-3">

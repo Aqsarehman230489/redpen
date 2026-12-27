@@ -20,7 +20,8 @@ router = APIRouter(prefix="/api", tags=["system"])
 
 @router.get("/system")
 def info():
-    return system.capabilities()
+    return {**system.capabilities(), "demo": config.demo,
+            "demo_limits": {"workers": config.demo_workers, "threads": config.demo_threads} if config.demo else None}
 
 
 @router.get("/overview")
@@ -56,6 +57,10 @@ async def start_benchmark(data: BenchmarkIn, db: Session = Depends(get_db)):
     quiz = get_quiz(db, data.quiz_id)
     if runner.busy:
         raise HTTPException(409, "Another job or benchmark is running")
+    if config.demo:
+        data.max_workers = min(data.max_workers, config.demo_workers)
+        data.sheets = min(data.sheets, config.demo_sheets)
+        data.repeats = min(data.repeats, config.demo_repeats)
     if quiz.kind == "photo" and data.kind not in ("race", "cuda_blocks"):
         raise HTTPException(409, "The lab measures the C engines on answer sheet quizzes. A photo quiz spends "
                                  "its time waiting for the AI model, and timing it would use up its limit. "

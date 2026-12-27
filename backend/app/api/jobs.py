@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from .. import config
 from ..database import get_db
 from ..models import (AnswerSheet, Checkpoint, ExtractedAnswer, ProcessingJob, ProcessingTask, Student, WorkerRecord, now)
 from ..schemas import JobIn
@@ -33,6 +34,9 @@ async def start_job(data: JobIn, db: Session = Depends(get_db)):
         raise HTTPException(409, "Another job or benchmark is running. Only one runs at a time so "
                                  "that timings stay honest.")
     require_mode(data.mode)
+    if config.demo:   # a small public server: keep each job inside its memory
+        data.workers = min(data.workers, config.demo_workers)
+        data.threads = min(data.threads, config.demo_threads)
     done = set() if data.reprocess else processed_sheet_ids(db, quiz.id)
     sheet_ids = [i for i in db.scalars(select(AnswerSheet.id).where(AnswerSheet.quiz_id == quiz.id)
                                        .order_by(AnswerSheet.id)) if i not in done]

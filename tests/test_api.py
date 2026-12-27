@@ -267,3 +267,18 @@ def test_colab_cuda_results(client):
     assert colab["device"] == "Tesla T4" and len(colab["blur"]["rows"]) == 8
     assert all(row["correct"] for row in colab["blur"]["rows"])
     assert [r["engine"] for r in colab["marking"]["rows"]][0] == "Sequential (CPU)"
+
+
+def test_public_demo_mode(client, quiz, monkeypatch):
+    """REDPEN_DEMO=1: AI settings cannot be changed by visitors and jobs stay small."""
+    from app import config
+    monkeypatch.setattr(config, "demo", True)
+    info = client.get("/api/system").json()
+    assert info["demo"] is True and info["demo_limits"] == {"workers": 4, "threads": 2}
+    # a visitor must not swap the key or make the server call an address of their choice
+    assert client.put("/api/ai", json={"ollama_url": "http://169.254.169.254"}).status_code == 403
+    assert client.put("/api/ai", json={"gemini_key": "someone-elses-key"}).status_code == 403
+    job = run(client, quiz["id"], mode="hybrid", workers=16, threads=16)
+    assert (job["config"]["workers"], job["config"]["threads"]) == (4, 2)
+    monkeypatch.setattr(config, "demo", False)
+    assert client.get("/api/system").json()["demo"] is False

@@ -4,6 +4,7 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 
+from .. import config
 from ..services import ai
 from ..services.runner import runner
 
@@ -26,6 +27,8 @@ def read_settings():
 
 @router.put("")
 def write_settings(data: AiIn):
+    if config.demo:
+        raise HTTPException(403, "AI settings are locked on the public demo")
     ai.save(data.model_dump(exclude_none=True))
     return ai.public()
 

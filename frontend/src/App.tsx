@@ -1,6 +1,6 @@
-import { Activity, Check, Gauge, Home, Moon, Network, Settings as Gear, Sun } from "lucide-react";
+import { Activity, Check, Gauge, Home, Info, Moon, Network, Settings as Gear, Sun } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { api, type Quiz } from "./api";
+import { api, type Quiz, type SystemInfo } from "./api";
 import { Effects } from "./effects";
 import { connectLive, SharedContext, useLive } from "./live";
 import Architecture from "./pages/Architecture";
@@ -61,6 +61,8 @@ export default function App() {
   const [quizzesError, setError] = useState("");
   const [live, setLive] = useState(false);
   const [theme, setTheme] = useState<Look>(() => (["dark", "midnight"].includes(stored("redpen.theme") ?? "") ? "midnight" : "gradient"));
+  const [demo, setDemo] = useState(false);
+  useEffect(() => { void api<SystemInfo>("/system").then((s) => setDemo(!!s.demo)).catch(() => undefined); }, []);
 
   useEffect(() => { document.documentElement.dataset.theme = theme; }, [theme]);
   useEffect(() => {
@@ -153,6 +155,14 @@ export default function App() {
               {theme === "midnight" ? <Sun className="size-4" /> : <Moon className="size-4" />}
             </button>
           </header>
+          {demo && (
+            <div className="px-4 lg:px-10">
+              <p className="panel mx-auto mb-2 flex max-w-6xl items-start gap-2 !rounded-xl px-4 py-2.5 text-sm text-on" role="note">
+                <Info className="mt-0.5 size-4 shrink-0 text-blue" />
+                <span><strong>Public demo.</strong> Everyone using this site can see what is uploaded, and it is all cleared when the server sleeps. Try the sample quiz, and please don't upload real student papers.</span>
+              </p>
+            </div>
+          )}
           <main className="overflow-x-clip px-4 pt-2 pb-16 lg:px-10">
             <div key={page} className="lay mx-auto max-w-6xl"><Page /></div>
           </main>

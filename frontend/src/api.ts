@@ -23,6 +23,7 @@ export interface SystemInfo {
   cores: number; tesseract: string; mpirun: string;
   modes: Record<Mode, { available: boolean; reason: string }>;
   gpu: { cuda: boolean; reason?: string; device?: string; memory_mb?: number; max_block?: number };
+  demo?: boolean; demo_limits?: { workers: number; threads: number } | null;
 }
 export interface Job {
   id: number; quiz_id: number; mode: Mode; config: Record<string, any>; status: string; total: number;
