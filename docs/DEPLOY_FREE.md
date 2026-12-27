@@ -15,6 +15,8 @@ Always turn on **public demo mode** (`REDPEN_DEMO=1`) on a copy strangers can re
 
 ## Azure for Students (no card, school email): what RedPen uses
 
+Live since 27 December 2026 at https://redpen.happybay-65162983.eastasia.azurecontainerapps.io (region East Asia, the student subscription only allows a few regions). All five CPU engines marked the 12 sample sheets there.
+
 GitHub builds and tests the image on every push and publishes it as `ghcr.io/aqsarehman230489/redpen:latest` (public). Azure Container Apps runs that image, so nothing is built inside Azure (student subscriptions often cannot build images).
 
 In the Azure portal open Cloud Shell (Bash, no storage account) and run:

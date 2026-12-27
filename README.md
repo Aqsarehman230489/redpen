@@ -1,5 +1,7 @@
 # RedPen: distributed quiz checking system
 
+**Live demo:** https://redpen.happybay-65162983.eastasia.azurecontainerapps.io (public demo mode: try the sample quiz; it sleeps when nobody uses it, so the first visit can take up to a minute)
+
 CS-426L project. A teacher uploads phone photos of students' quiz papers (or scanned answer sheets), the system reads them, suggests marks, and the teacher reviews them. All the parallel and distributed work is written in C: the engines (sequential, pthreads, OpenMP, MPI, hybrid), the crash recovery supervisor and the GPU program (CUDA C). The web server is Python (FastAPI) and the dashboard is React with TypeScript. Photos of handwriting are read by a pre trained model, either on your own computer (Ollama) or with Google's free Gemini API. Nothing paid is needed.
 
 ## Quick start
@@ -25,7 +27,7 @@ bash scripts/setup_ai.sh
 
 ## Put it online for free
 
-See `docs/DEPLOY_FREE.md`: SnapDeploy (no card), Railway, or your laptop with a Cloudflare tunnel. Set `REDPEN_DEMO=1` on any copy strangers can reach: it locks the AI settings, keeps jobs small and warns visitors not to upload real papers.
+The live demo runs on Azure for Students (no card) from the image GitHub builds; the steps are in `docs/DEPLOY_FREE.md`, along with Railway and a laptop + Cloudflare tunnel option. Set `REDPEN_DEMO=1` on any copy strangers can reach: it locks the AI settings, keeps jobs small and warns visitors not to upload real papers.
 
 ## Put it online on Render (private copy with a password)
 
