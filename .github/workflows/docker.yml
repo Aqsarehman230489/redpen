@@ -1,9 +1,13 @@
-# Builds the same image the host builds, and tests it, on every push.
+# Builds the same image the host builds, tests it, and publishes it to
+# ghcr.io/aqsarehman230489/redpen for hosts that run a ready image (Azure).
 name: build and test
 on:
   push:
     branches: [main]
   workflow_dispatch:
+permissions:
+  contents: read
+  packages: write
 jobs:
   docker:
     runs-on: ubuntu-latest
@@ -21,6 +25,11 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:10000/api/quizzes)" = 401
           test "$(curl -s -o /dev/null -w '%{http_code}' -u me:ci-only-password http://127.0.0.1:10000/api/quizzes)" = 200
           curl -s -u me:ci-only-password http://127.0.0.1:10000/ | grep -q '<div id="root">'
+      - name: Publish the tested image
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker tag redpen ghcr.io/aqsarehman230489/redpen:latest
+          docker push ghcr.io/aqsarehman230489/redpen:latest
       - name: Server log
         if: failure()
         run: docker logs web || true
