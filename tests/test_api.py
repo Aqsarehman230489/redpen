@@ -239,6 +239,10 @@ def test_supervisor_restarts_a_silent_engine_and_pauses(tmp_path):
 
 def test_password_on_a_hosted_copy(client, monkeypatch):
     assert client.get("/api/quizzes").status_code == 200          # own computer: open
+    monkeypatch.setenv("REDPEN_REQUIRE_PASSWORD", "0")             # a host that asks for a value: 0 is off
+    monkeypatch.setenv("RENDER", "false")
+    assert client.get("/api/quizzes").status_code == 200
+    monkeypatch.delenv("RENDER")
     monkeypatch.setenv("REDPEN_REQUIRE_PASSWORD", "1")
     assert client.get("/api/quizzes").status_code == 503          # hosted but no password set
     assert client.get("/healthz").status_code == 200

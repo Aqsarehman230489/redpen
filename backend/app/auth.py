@@ -27,6 +27,12 @@ def _refusal(status: int, text: str, headers: list | None = None):
     return send_it
 
 
+def _on(name: str) -> bool:
+    """A switch from the environment. Empty, 0, false, no or off mean off, so a host
+    that asks for a value can be given 0."""
+    return os.environ.get(name, "").strip().lower() not in ("", "0", "false", "no", "off")
+
+
 class Password:
     """Asks with the browser's own sign in box, then keeps a session cookie,
     which the live updates (a WebSocket) can also carry."""
@@ -47,7 +53,7 @@ class Password:
         if scope["type"] not in ("http", "websocket") or scope["path"] == "/healthz":
             return await self.app(scope, receive, send)
         secret = os.environ.get("REDPEN_PASSWORD", "")
-        hosted = os.environ.get("RENDER") or os.environ.get("REDPEN_REQUIRE_PASSWORD")
+        hosted = _on("RENDER") or _on("REDPEN_REQUIRE_PASSWORD")
         if not secret and not hosted:
             return await self.app(scope, receive, send)
         if len(secret) < shortest:
