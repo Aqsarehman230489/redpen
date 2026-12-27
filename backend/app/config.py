@@ -22,8 +22,8 @@ max_restarts = 2
 # few workers at most so a small free server is not overloaded, and the dashboard warns
 # visitors that whatever they upload can be seen by everyone using it.
 demo = os.environ.get("REDPEN_DEMO", "").strip().lower() in ("1", "true", "yes")
-demo_workers = 4
-demo_threads = 2
+demo_workers = int(os.environ.get("REDPEN_DEMO_WORKERS", "4"))   # 2 fits a 256 MB server
+demo_threads = int(os.environ.get("REDPEN_DEMO_THREADS", "2"))
 demo_sheets = 48
 demo_repeats = 2
 

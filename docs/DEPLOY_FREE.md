@@ -4,9 +4,12 @@ Checked in December 2026. Free plans change often, so check the host's own page 
 
 | Option | Card | Always reachable | Limits |
 |---|---|---|---|
-| **A. SnapDeploy** (recommended) | No | Yes, sleeps after 15 min, wakes in about a minute | 512 MB, 1/4 CPU, 100 running hours a month, files cleared when it sleeps |
-| B. Railway | No, but new or quiet GitHub accounts get a "Limited Trial" that cannot deploy code | Sleeps when idle | $1 of usage a month after a 30 day trial |
+| A. SnapDeploy | No (but its automatic check blocked RedPen on 27 Dec 2026, no reason given) | Yes, sleeps after 15 min, wakes in about a minute | 512 MB, 1/4 CPU, 100 running hours a month, files cleared when it sleeps |
+| B. Back4app Containers | No | Yes | 256 MB, 1/4 CPU: set `REDPEN_DEMO_WORKERS=2` |
+| C. Railway | No, but new or quiet GitHub accounts get a "Limited Trial" that cannot deploy code | Sleeps when idle | $1 of usage a month after a 30 day trial |
 | C. Your laptop + Cloudflare tunnel | No account at all | Only while your laptop runs it | Full speed of your laptop |
+
+On a 256 MB server also set `REDPEN_DEMO_WORKERS=2`.
 
 Always turn on **public demo mode** (`REDPEN_DEMO=1`) on a copy strangers can reach. It locks the AI settings (no one can swap your key or make the server call another address), keeps jobs to at most 4 workers and 2 threads so a small server does not run out of memory, and shows a banner telling visitors not to upload real student papers.
 
