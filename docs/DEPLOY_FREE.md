@@ -13,6 +13,28 @@ On a 256 MB server also set `REDPEN_DEMO_WORKERS=2`.
 
 Always turn on **public demo mode** (`REDPEN_DEMO=1`) on a copy strangers can reach. It locks the AI settings (no one can swap your key or make the server call another address), keeps jobs to at most 4 workers and 2 threads so a small server does not run out of memory, and shows a banner telling visitors not to upload real student papers.
 
+## Azure for Students (no card, school email): what RedPen uses
+
+GitHub builds and tests the image on every push and publishes it as `ghcr.io/aqsarehman230489/redpen:latest` (public). Azure Container Apps runs that image, so nothing is built inside Azure (student subscriptions often cannot build images).
+
+In the Azure portal open Cloud Shell (Bash, no storage account) and run:
+
+```bash
+az provider register -n Microsoft.App --wait
+az provider register -n Microsoft.OperationalInsights --wait
+az group create -n redpen -l <an allowed region>
+az containerapp env create -n redpen-env -g redpen -l <the same region> --logs-destination none
+az containerapp create -n redpen -g redpen --environment redpen-env \
+  --image ghcr.io/aqsarehman230489/redpen:latest --target-port 8000 --ingress external \
+  --cpu 0.5 --memory 1.0Gi --min-replicas 0 --max-replicas 1 \
+  --env-vars REDPEN_DEMO=1 REDPEN_AI_PROVIDER=gemini \
+  --query properties.configuration.ingress.fqdn -o tsv
+```
+
+It prints the address. With 0 minimum replicas it sleeps when nobody uses it (the first visit takes a few seconds to wake it), which keeps it inside Azure's free monthly allowance. A Gemini key can be added later with `az containerapp secret set` and `--secrets`/`secretref:`.
+
+To update after a new push: `az containerapp update -n redpen -g redpen --image ghcr.io/aqsarehman230489/redpen:latest`.
+
 ## A. SnapDeploy (from the GitHub repo)
 
 1. Go to snapdeploy.dev and sign up with GitHub. It asks to see your repositories: allow it for `redpen`.
