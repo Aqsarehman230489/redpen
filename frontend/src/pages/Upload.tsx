@@ -66,6 +66,8 @@ export default function Upload() {
     }
   }
 
+  const noKey = ai.data?.provider === "gemini" && !ai.data.has_key;
+
   if (loading) return <Loading />;
   if (!quiz) return <><PageTitle title="Students' Papers" /><Card><Empty icon={FileImage} title="No quiz yet"><Button variant="primary" className="mt-2" onClick={() => { setQuizId(0); go("quizzes"); }}>New quiz</Button></Empty></Card></>;
   const list = sheets.data ?? [];
@@ -136,9 +138,12 @@ export default function Upload() {
       )}
 
       {list.length > 0 && (
-        <NextStep text={<strong className="text-text">{waiting ? `${waiting} not marked` : "All marked"}</strong>}>
+        <NextStep text={<>
+          <strong className="text-text">{waiting ? `${waiting} not marked` : "All marked"}</strong>
+          {waiting > 0 && quiz.kind === "photo" && ai.data && <span className="block text-sm">{aiNote(ai.data, waiting)}</span>}
+        </>}>
           {waiting
-            ? <Button variant="primary" size="lg" icon={Play} busy={busy} onClick={() => void markAll()}>Mark all</Button>
+            ? <Button variant="primary" size="lg" icon={Play} busy={busy} disabled={quiz.kind === "photo" && noKey} onClick={() => void markAll()}>Mark all</Button>
             : <Button variant="primary" icon={ArrowRight} onClick={() => go("results")}>Results</Button>}
         </NextStep>
       )}
@@ -155,4 +160,14 @@ export default function Upload() {
       )}
     </>
   );
+}
+
+/** Which AI will read the photos, and roughly how long it takes, so a slow run is no surprise. */
+function aiNote(ai: AiSettings, papers: number) {
+  if (ai.provider === "gemini")
+    return ai.has_key
+      ? `Read by Google AI, a few seconds per paper.`
+      : `Google AI has no key yet, so photos cannot be read. Add a free key in Settings (Google AI).`;
+  const minutes = Math.max(1, Math.round(papers * 1.5));
+  return `Read by the Laptop AI: about 1 to 3 minutes per paper, so roughly ${minutes} minutes here. Google AI (Settings) takes seconds.`;
 }
